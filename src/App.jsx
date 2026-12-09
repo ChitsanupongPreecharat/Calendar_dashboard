@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { localStore, newId } from './lib/local'
+import { newId } from './lib/local'
 import { readConfig, saveConfig, clearConfig, createGithubStore } from './lib/github'
 import {
   addDays, addMonths, fmtMonthTitle, fmtWeekTitle, parseYmd, startOfWeek, todayStr,
@@ -12,6 +12,7 @@ import DayPanel from './components/DayPanel'
 import TaskDialog from './components/TaskDialog'
 import SettingsDialog from './components/SettingsDialog'
 import Setup from './components/Setup'
+import Login from './components/Login'
 import Toast from './components/Toast'
 import { IconLeft, IconRight, IconPlus, IconSearch, IconSettings } from './components/Icons'
 
@@ -30,38 +31,34 @@ function usePrefs() {
   return [prefs, update]
 }
 
-// ---------- เลือกที่เก็บข้อมูล: GitHub หรือในเครื่อง ----------
-const SKIP_KEY = 'calendar-dashboard:skip-setup'
-
+// ---------- เข้าสู่ระบบ ----------
+// login ด้วย username/password → ถอดรหัส vault ได้ค่าเชื่อมต่อ repo ข้อมูล (เก็บไว้ในเครื่องนี้จนกว่าจะออกจากระบบ)
 export default function App() {
   const [cfg, setCfg] = useState(readConfig)
-  const [skipped, setSkipped] = useState(() => localStorage.getItem(SKIP_KEY) === '1')
-  const [setupOpen, setSetupOpen] = useState(false)
-  const store = useMemo(() => (cfg ? createGithubStore(cfg) : localStore), [cfg])
+  const [manual, setManual] = useState(false)
+  const [notice, setNotice] = useState('')
+  const store = useMemo(() => (cfg ? createGithubStore(cfg) : null), [cfg])
 
-  if ((!cfg && !skipped) || setupOpen) {
-    return (
-      <Setup
-        initial={setupOpen ? cfg : null}
-        onDone={(c) => { saveConfig(c); setCfg(c); setSetupOpen(false) }}
-        onSkip={!cfg && !setupOpen ? () => { localStorage.setItem(SKIP_KEY, '1'); setSkipped(true) } : null}
-        onCancel={setupOpen ? () => setSetupOpen(false) : null}
-      />
-    )
+  const login = (c) => { saveConfig(c); setNotice(''); setManual(false); setCfg(c) }
+  const logout = useCallback((msg = '') => { clearConfig(); setNotice(msg); setCfg(null) }, [])
+
+  if (!cfg) {
+    return manual
+      ? <Setup onDone={login} onCancel={() => setManual(false)} />
+      : <Login notice={notice} onLogin={login} onManual={() => setManual(true)} />
   }
   return (
     <Planner
-      key={cfg ? `${cfg.owner}/${cfg.repo}/${cfg.token.slice(-6)}` : 'local'}
+      key={`${cfg.owner}/${cfg.repo}/${cfg.token.slice(-6)}`}
       store={store}
-      onConnect={() => setSetupOpen(true)}
-      onDisconnect={() => { clearConfig(); localStorage.setItem(SKIP_KEY, '1'); setSkipped(true); setCfg(null) }}
+      onLogout={logout}
     />
   )
 }
 
 const errText = (e) => (/failed to fetch|network/i.test(e?.message || '') ? 'ออฟไลน์อยู่ — ' : '') + (e?.message || 'เกิดข้อผิดพลาด')
 
-function Planner({ store, onConnect, onDisconnect }) {
+function Planner({ store, onLogout }) {
   const [prefs, setPrefs] = usePrefs()
   const [tasks, setTasks] = useState([])
   const [cats, setCats] = useState([])
@@ -108,7 +105,8 @@ function Planner({ store, onConnect, onDisconnect }) {
     onCats: () => store.loadAll().then((d) => setCats(d.cats)).catch(() => {}),
     onReload: reload,
     onStatus: setSync,
-  }), [store, reload])
+    onAuthError: () => onLogout('สิทธิ์เข้าถึงข้อมูลหมดอายุหรือถูกเปลี่ยน กรุณาเข้าสู่ระบบใหม่'),
+  }), [store, reload, onLogout])
 
   // กลับมาที่แอป (เช่นเปิด iPad ใหม่) → ดึงข้อมูลล่าสุด และอัปเดต "วันนี้"
   useEffect(() => {
@@ -401,8 +399,7 @@ function Planner({ store, onConnect, onDisconnect }) {
         onClose={() => setSettingsOpen(false)}
         store={store}
         sync={sync}
-        onConnect={onConnect}
-        onDisconnect={onDisconnect}
+        onLogout={() => onLogout()}
         prefs={prefs}
         setPrefs={setPrefs}
         cats={cats}

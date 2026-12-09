@@ -25,6 +25,13 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      # สร้าง dist/vault.json จาก secrets (token ถูกเข้ารหัสด้วย username/password)
+      - run: node scripts/make-vault.mjs dist/vault.json
+        env:
+          CAL_USER: ${{ secrets.CAL_USER }}
+          CAL_PASS: ${{ secrets.CAL_PASS }}
+          CAL_DATA_TOKEN: ${{ secrets.CAL_DATA_TOKEN }}
+          CAL_DATA_REPO: ${{ vars.CAL_DATA_REPO }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

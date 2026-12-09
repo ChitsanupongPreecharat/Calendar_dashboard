@@ -5,6 +5,7 @@
 
 - React 19 + Vite ไม่มี backend
 - **ฐานข้อมูลคือ private repo บน GitHub** เก็บงานทั้งหมดเป็นไฟล์ JSON ผ่าน GitHub API จึงไม่ต้องสมัครบริการอื่น
+- มีระบบ login ด้วย username/password โดย token ถูกซ่อนไว้หลังบ้าน
 - Deploy ขึ้น GitHub Pages อัตโนมัติด้วย GitHub Actions
 
 ## ความสามารถ
@@ -19,52 +20,52 @@
 - คีย์ลัดบนคอม: `N` เพิ่มงาน, `T` ไปวันนี้, `1` `2` `3` สลับมุมมอง, `←` `→` เลื่อนช่วง, `/` ค้นหา
 - เพิ่มไว้ที่หน้าจอโฮมของ iPad ได้ (Safari → แชร์ → เพิ่มไปยังหน้าจอโฮม) แล้วจะเปิดเต็มจอเหมือนแอป
 
-## ข้อมูลเก็บที่ไหน ซิงก์ยังไง
+## ระบบ login และที่เก็บข้อมูล
 
-- ข้อมูลอยู่ในไฟล์ `calendar-data.json` บน branch **`data`** ของ private repo แยกจากโค้ดใน `main`
-  จึงไม่ทำให้เว็บ build ใหม่ทุกครั้งที่บันทึก และ `git pull` ฝั่งโค้ดก็ไม่เจอข้อมูลปนมา
-- ทุกครั้งที่แก้ไข แอปจะบันทึกในเครื่องก่อน แล้วส่งขึ้น GitHub ภายในไม่กี่วินาที (1 ครั้ง = 1 commit จึงดูประวัติย้อนหลังและกู้คืนได้)
-- แอปจะดึงข้อมูลล่าสุดตอนเปิดแอป ตอนสลับกลับมาที่แอป และทุก 30 วินาที
-- ถ้าแก้จากหลายเครื่องพร้อมกัน แอปจะรวมข้อมูลรายงานให้ โดยงานที่แก้ล่าสุดเป็นตัวที่ใช้
-- ออฟไลน์ก็ใช้ได้ พอกลับมาออนไลน์จะซิงก์ให้เอง
-- token เก็บใน localStorage ของแต่ละเบราว์เซอร์เท่านั้น ไม่ได้อยู่ในโค้ดหรือใน repo
+- เว็บอยู่บน GitHub Pages แบบ public ส่วนข้อมูลงานอยู่ใน **private repo `Calendar_data`** (ไฟล์ `calendar-data.json`)
+- ตอน build, GitHub Actions เอา token ที่เข้า `Calendar_data` ได้ไปเข้ารหัสด้วย username + password
+  (PBKDF2-SHA256 600,000 รอบ → AES-256-GCM) แล้วเก็บเป็นไฟล์ `vault.json` ไว้ในเว็บ
+- ในโค้ดและในเว็บ **ไม่มี token หรือรหัสผ่านแบบตัวอักษรตรงๆ** ต้องพิมพ์ username/password ถูกต้องถึงจะถอดรหัสได้
+- login ครั้งเดียวแล้วเครื่องนั้นจะจำไว้ จนกว่าจะกด **ตั้งค่า → ออกจากระบบ**
+- แก้ไขงานแล้ว แอปจะบันทึกในเครื่องก่อน แล้วส่งขึ้น GitHub ภายในไม่กี่วินาที (1 ครั้ง = 1 commit จึงดูประวัติย้อนหลังได้)
+- แอปดึงข้อมูลล่าสุดตอนเปิดแอป ตอนสลับกลับมา และทุก 30 วินาที ถ้าแก้จากหลายเครื่องพร้อมกันจะรวมข้อมูลรายงานให้ และออฟไลน์ก็ยังใช้ได้
+
+> ความปลอดภัย: `vault.json` เปิดให้ทุกคนดาวน์โหลดได้ ความปลอดภัยจึงขึ้นกับว่ารหัสผ่านเดายากแค่ไหน
+> ใช้รหัสผ่านยาวๆ ที่ไม่ใช่ข้อมูลส่วนตัว (เช่น เบอร์โทรหรือวันเกิด) และให้ token มีสิทธิ์แค่ `Calendar_data` เท่านั้น
+> ถ้าสงสัยว่ารหัสหลุด ให้เปลี่ยน `CAL_PASS` แล้วลบ token เก่าและสร้างใหม่
 
 ---
 
-## ตั้งค่าครั้งแรก
+## ตั้งค่าหลังบ้าน (ครั้งเดียว)
 
-### 1) เปิด GitHub Pages
-
-ที่ repo ไปที่ **Settings → Pages → Build and deployment → Source** แล้วเลือก **GitHub Actions**
-
-> ⚠️ ถ้า repo นี้เป็น **private** ต้องใช้ GitHub Pro ถึงจะเปิด Pages ได้
-> นักศึกษาขอ Pro ได้ฟรีผ่าน GitHub Student Developer Pack (https://education.github.com/pack)
-> อีกทางคือตั้ง repo โค้ดนี้เป็น public แล้วสร้าง private repo แยกไว้เก็บข้อมูลอย่างเดียว เช่น `Calendar_data` (ต้องมีไฟล์อย่างน้อย 1 ไฟล์ เช่น README)
-
-### 2) Push โค้ด
-
-```bash
-git add .
-git commit -m "Calendar dashboard"
-git push origin main
-```
-
-ดูสถานะการ build ได้ที่แท็บ **Actions** เมื่อเสร็จ เว็บจะอยู่ที่ `https://<ชื่อผู้ใช้>.github.io/Calendar_dashboard/`
-
-### 3) สร้าง token สำหรับเก็บข้อมูล
+### 1) สร้าง token สำหรับ repo ข้อมูล
 
 1. เปิด https://github.com/settings/personal-access-tokens/new (Fine-grained token)
-2. **Repository access** → *Only select repositories* → เลือก repo ที่จะเก็บข้อมูล
+2. **Repository access** → *Only select repositories* → เลือก **Calendar_data** อย่างเดียว
 3. **Permissions → Repository permissions → Contents** → **Read and write**
-4. ตั้งวันหมดอายุตามสะดวก แล้วกด **Generate token** และคัดลอกไว้
+4. กด **Generate token** แล้วคัดลอกไว้
 
-### 4) เปิดเว็บแล้วเชื่อมต่อ
+### 2) ใส่ secrets ใน repo `Calendar_dashboard`
 
-เปิดเว็บ วาง token ลงในช่อง แล้วกด **เชื่อมต่อ** (ช่อง repo จะเดาให้จาก URL)
-ทำแบบเดียวกันบนทุกเครื่องที่ใช้ เช่น iPad และคอม ถ้าเคยจดงานไว้ในเครื่องก่อนเชื่อมต่อ งานพวกนั้นจะถูกย้ายขึ้นไปให้
+ไปที่ **Settings → Secrets and variables → Actions → New repository secret** แล้วเพิ่ม 3 ตัวนี้
 
-> ถ้า iPad หายหรือ token หลุด ให้ลบ token ที่ https://github.com/settings/personal-access-tokens แล้วสร้างใหม่
-> ข้อมูลใน repo ไม่หายไปไหน
+| Name | ค่า |
+|---|---|
+| `CAL_USER` | ชื่อผู้ใช้สำหรับ login |
+| `CAL_PASS` | รหัสผ่านสำหรับ login |
+| `CAL_DATA_TOKEN` | token จากขั้นที่ 1 |
+
+(ไม่บังคับ) ถ้า repo ข้อมูลไม่ได้ชื่อ `Calendar_data` ให้เพิ่ม **Variable** ชื่อ `CAL_DATA_REPO` เป็น `ชื่อผู้ใช้/ชื่อrepo`
+
+### 3) Deploy ใหม่
+
+push โค้ด หรือไปที่แท็บ **Actions → Deploy to GitHub Pages → Run workflow**
+ทุกครั้งที่เปลี่ยน secrets ต้อง deploy ใหม่ และทุกเครื่องต้อง login ใหม่
+
+### GitHub Pages
+
+**Settings → Pages → Source** ต้องเป็น **GitHub Actions**
+และ repo `Calendar_dashboard` ต้องเป็น public (ถ้าใช้ GitHub Free) ส่วน `Calendar_data` ต้องเป็น private
 
 ---
 
@@ -81,19 +82,22 @@ npm run dev
 src/
   App.jsx                 หน้าหลัก: สถานะ, การนำทาง, เพิ่ม/แก้/ลบงาน, คีย์ลัด
   lib/github.js           เก็บข้อมูลใน private repo + ซิงก์/รวมข้อมูลหลายเครื่อง
+  lib/vault.js            ถอดรหัส vault.json ด้วย username/password
   lib/local.js            เก็บข้อมูลในเบราว์เซอร์ (ใช้เมื่อยังไม่เชื่อม GitHub)
   lib/dates.js            จัดการวันที่ภาษาไทย / พ.ศ.
   lib/tasks.js            เรียงและจัดกลุ่มงาน
   lib/dnd.js              ลากงานไปวาง
   components/
-    Setup.jsx             หน้าเชื่อมต่อ GitHub
+    Login.jsx             หน้า login (ถอดรหัส vault.json)
+    Setup.jsx             เชื่อมต่อด้วย token เอง (สำรอง)
     MonthView.jsx         ปฏิทินรายเดือน
     WeekView.jsx          ปฏิทินรายสัปดาห์
     ListView.jsx          To-do list
     DayPanel.jsx          แผงงานของวันที่เลือก + งานเลยกำหนด
     TaskDialog.jsx        ฟอร์มเพิ่ม/แก้ไขงาน
     SettingsDialog.jsx    ตั้งค่า, หมวดหมู่, สำรองข้อมูล
-.github/workflows/deploy.yml  build แล้ว deploy ขึ้น GitHub Pages
+.github/workflows/deploy.yml  build + สร้าง vault.json แล้ว deploy ขึ้น GitHub Pages
+scripts/make-vault.mjs        เข้ารหัส token ด้วย username/password
 ```
 
 ## ไอเดียทำต่อ

@@ -36,7 +36,7 @@ function Categories({ cats, onSave }) {
   )
 }
 
-export default function SettingsDialog({ open, onClose, store, sync, onConnect, onDisconnect, prefs, setPrefs, cats, tasks, onSaveCats, onImport, notify }) {
+export default function SettingsDialog({ open, onClose, store, sync, onLogout, prefs, setPrefs, cats, tasks, onSaveCats, onImport, notify }) {
   const gh = store.mode === 'github' ? store.cfg : null
 
   const exportJson = () => {
@@ -91,15 +91,14 @@ export default function SettingsDialog({ open, onClose, store, sync, onConnect, 
             </div>
             {sync?.state === 'error' && <p className="msg err">{sync.error}</p>}
             <div className="row-actions">
-              <button type="button" className="btn ghost sm" onClick={() => { onClose(); onConnect() }}>เปลี่ยน token / repo</button>
               <button
                 type="button"
                 className="btn danger-ghost sm"
                 onClick={() => {
-                  if (confirm('ตัดการเชื่อมต่อเครื่องนี้? ข้อมูลใน GitHub ยังอยู่ครบ แค่เครื่องนี้จะลืม token')) { onClose(); onDisconnect() }
+                  if (confirm('ออกจากระบบเครื่องนี้? ข้อมูลงานยังอยู่ครบใน GitHub')) { onClose(); onLogout() }
                 }}
               >
-                ตัดการเชื่อมต่อเครื่องนี้
+                ออกจากระบบ
               </button>
             </div>
           </>
@@ -110,7 +109,6 @@ export default function SettingsDialog({ open, onClose, store, sync, onConnect, 
               <strong>เก็บในเบราว์เซอร์นี้เท่านั้น</strong>
               <p>เชื่อม GitHub (private repo) เพื่อให้ทุกเครื่องเห็นข้อมูลเดียวกัน งานที่มีอยู่จะถูกย้ายขึ้นไปให้</p>
             </div>
-            <button type="button" className="btn primary sm" onClick={() => { onClose(); onConnect() }}>เชื่อม GitHub</button>
           </div>
         )}
       </section>

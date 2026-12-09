@@ -283,6 +283,7 @@ export function createGithubStore(cfg) {
           // 409/422 = มีเครื่องอื่นเขียนไฟล์พร้อมกัน → ดึงใหม่แล้วรวมอีกรอบ
           if ((e.status === 409 || e.status === 422) && attempt < 3) continue
           setStatus({ state: e.network ? 'offline' : 'error', error: explain(e) })
+          if (e.status === 401) cbs.onAuthError?.()
           return
         }
       }
