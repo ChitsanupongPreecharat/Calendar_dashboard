@@ -4,13 +4,13 @@ import { IconClose, IconCloud, IconDevice } from './Icons'
 import { newId } from '../lib/local'
 import { fileUrl, historyUrl } from '../lib/github'
 
-const PALETTE = ['#3b6fe0', '#e0782f', '#8b5cf6', '#10a37f', '#e0456b', '#0ea5b7', '#c08a00', '#64748b']
+import { PALETTE } from './CategoryBar'
 
 function Categories({ cats, onSave }) {
   const [list, setList] = useState(cats)
   const dirty = JSON.stringify(list) !== JSON.stringify(cats)
   const edit = (i, k, v) => setList((l) => l.map((c, j) => (j === i ? { ...c, [k]: v } : c)))
-  const add = () => setList((l) => [...l, { id: newId().slice(0, 8), name: 'หมวดใหม่', color: PALETTE[l.length % PALETTE.length] }])
+  const add = () => setList((l) => [...l, { id: newId().slice(0, 8), name: 'ประเภทใหม่', color: PALETTE[l.length % PALETTE.length] }])
   const remove = (i) => setList((l) => l.filter((_, j) => j !== i))
   const valid = list.length > 0 && list.every((c) => c.name.trim())
 
@@ -18,20 +18,20 @@ function Categories({ cats, onSave }) {
     <div className="cat-editor">
       {list.map((c, i) => (
         <div className="cat-row" key={c.id}>
-          <input type="color" value={c.color} onChange={(e) => edit(i, 'color', e.target.value)} aria-label="สีหมวด" />
-          <input value={c.name} onChange={(e) => edit(i, 'name', e.target.value)} maxLength={30} aria-label="ชื่อหมวด" />
+          <input type="color" value={c.color} onChange={(e) => edit(i, 'color', e.target.value)} aria-label="สีประเภท" />
+          <input value={c.name} onChange={(e) => edit(i, 'name', e.target.value)} maxLength={30} aria-label="ชื่อประเภท" />
           <button type="button" className="btn ghost sm" onClick={() => remove(i)} disabled={list.length <= 1}>ลบ</button>
         </div>
       ))}
       <div className="row-actions">
-        <button type="button" className="btn ghost sm" onClick={add}>+ เพิ่มหมวด</button>
+        <button type="button" className="btn ghost sm" onClick={add}>+ เพิ่มประเภท</button>
         <span className="spacer" />
         {dirty && <button type="button" className="btn ghost sm" onClick={() => setList(cats)}>คืนค่า</button>}
         <button type="button" className="btn primary sm" disabled={!dirty || !valid} onClick={() => onSave(list.map((c) => ({ ...c, name: c.name.trim() })))}>
-          บันทึกหมวด
+          บันทึกประเภท
         </button>
       </div>
-      <p className="hint">ลบหมวดแล้ว งานในหมวดนั้นยังอยู่ และจะแสดงเป็นสีเทา</p>
+      <p className="hint">ลบประเภทแล้ว งานในประเภทนั้นยังอยู่ และจะแสดงเป็นสีเทา (เพิ่ม/ลบประเภทได้จากแถบด้านบนด้วย)</p>
     </div>
   )
 }
@@ -129,7 +129,7 @@ export default function SettingsDialog({ open, onClose, store, sync, onLogout, p
         <div className="set-row">
           <span>ธีม</span>
           <div className="seg">
-            {[['auto', 'ตามระบบ'], ['light', 'สว่าง'], ['dark', 'มืด']].map(([v, l]) => (
+            {[['dark', 'ดำ'], ['light', 'สว่าง'], ['auto', 'ตามระบบ']].map(([v, l]) => (
               <label key={v}>
                 <input type="radio" name="theme" checked={prefs.theme === v} onChange={() => setPrefs({ theme: v })} />
                 <span>{l}</span>
@@ -140,7 +140,7 @@ export default function SettingsDialog({ open, onClose, store, sync, onLogout, p
       </section>
 
       <section className="set-sec">
-        <h3>หมวดหมู่</h3>
+        <h3>ประเภท</h3>
         <Categories cats={cats} onSave={onSaveCats} />
       </section>
 

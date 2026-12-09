@@ -14,11 +14,12 @@ import SettingsDialog from './components/SettingsDialog'
 import Setup from './components/Setup'
 import Login from './components/Login'
 import Toast from './components/Toast'
+import CategoryBar from './components/CategoryBar'
 import { IconLeft, IconRight, IconPlus, IconSearch, IconSettings } from './components/Icons'
 
 // ---------- การตั้งค่าส่วนตัวของเครื่องนี้ ----------
 const PREFS_KEY = 'calendar-dashboard:prefs'
-const DEFAULT_PREFS = { view: 'month', weekStart: 0, theme: 'auto', hideDone: false }
+const DEFAULT_PREFS = { view: 'month', weekStart: 0, theme: 'dark', hideDone: false }
 function usePrefs() {
   const [prefs, set] = useState(() => {
     try { return { ...DEFAULT_PREFS, ...JSON.parse(localStorage.getItem(PREFS_KEY)) } } catch { return DEFAULT_PREFS }
@@ -121,8 +122,11 @@ function Planner({ store, onLogout }) {
 
   // ธีม
   useEffect(() => {
-    if (prefs.theme === 'auto') delete document.documentElement.dataset.theme
-    else document.documentElement.dataset.theme = prefs.theme
+    const root = document.documentElement
+    if (prefs.theme === 'auto') delete root.dataset.theme
+    else root.dataset.theme = prefs.theme
+    const dark = prefs.theme === 'dark' || (prefs.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches)
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#000000' : '#f4f5fa')
   }, [prefs.theme])
 
   // ---------- การแก้ไขข้อมูล (อัปเดตหน้าจอทันที แล้วค่อยบันทึก) ----------
@@ -211,10 +215,10 @@ function Planner({ store, onLogout }) {
     setCats(list)
     try {
       await store.saveCats(list)
-      notify('บันทึกหมวดแล้ว')
+      notify('บันทึกประเภทแล้ว')
     } catch (e) {
       setCats(prev)
-      notify('บันทึกหมวดไม่สำเร็จ: ' + errText(e), true)
+      notify('บันทึกประเภทไม่สำเร็จ: ' + errText(e), true)
     }
   }
 
@@ -329,20 +333,7 @@ function Planner({ store, onLogout }) {
       </header>
 
       <div className="filterbar">
-        <div className="cat-chips" role="group" aria-label="กรองตามหมวด">
-          <button type="button" className={catFilter === 'all' ? 'on' : ''} onClick={() => setCatFilter('all')}>ทั้งหมด</button>
-          {cats.map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              className={catFilter === c.id ? 'on' : ''}
-              style={{ '--c': c.color }}
-              onClick={() => setCatFilter(catFilter === c.id ? 'all' : c.id)}
-            >
-              <i />{c.name}
-            </button>
-          ))}
-        </div>
+        <CategoryBar cats={cats} tasks={tasks} filter={catFilter} setFilter={setCatFilter} onSaveCats={saveCats} />
         <div className="stats">
           {view !== 'list' && (
             <label className="toggle">

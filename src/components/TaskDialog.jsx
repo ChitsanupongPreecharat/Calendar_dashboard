@@ -52,8 +52,9 @@ function TaskForm({ initial, isNew, cats, onSave, onDelete, onClose }) {
 
       <div className="grid2">
         <label className="field">
-          <span>หมวด</span>
-          <select value={f.category} onChange={set('category')}>
+          <span>ประเภท</span>
+          <select value={cats.some((c) => c.id === f.category) ? f.category : ''} onChange={set('category')}>
+            {!cats.some((c) => c.id === f.category) && <option value="">— ไม่มีประเภท —</option>}
             {cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
         </label>
