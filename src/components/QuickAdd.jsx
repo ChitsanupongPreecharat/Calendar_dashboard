@@ -58,6 +58,7 @@ export default function QuickAdd({ placeholder, onAdd, cats = [], preferCat, chi
         {children}
         <button type="submit" className="btn primary sm" disabled={!text.trim()}>เพิ่ม</button>
       </div>
+      {text.trim() && (<>
       <div className="qa-kind" role="radiogroup" aria-label="ชนิด">
         <button type="button" role="radio" aria-checked={kind === 'task'} className={kind === 'task' ? 'on' : ''} onClick={() => pickKind('task')}>
           <IconCheck />ต้องทำ (มีติ๊ก)
@@ -84,6 +85,7 @@ export default function QuickAdd({ placeholder, onAdd, cats = [], preferCat, chi
           ))}
         </div>
       )}
+      </>)}
     </form>
   )
 }

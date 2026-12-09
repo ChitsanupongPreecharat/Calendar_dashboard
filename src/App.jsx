@@ -67,6 +67,7 @@ function Planner({ store, onLogout }) {
   const [cursor, setCursor] = useState(() => new Date())
   const [selected, setSelected] = useState(todayStr)
   const [q, setQ] = useState('')
+  const [searchOpen, setSearchOpen] = useState(false)
   const [catFilter, setCatFilter] = useState('all')
   const [editing, setEditing] = useState(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
@@ -323,14 +324,22 @@ function Planner({ store, onLogout }) {
         </div>
 
         <div className="tools">
-          <label className="search">
+          <button
+            type="button"
+            className={`icon-btn mobile-only${searchOpen || q ? ' active' : ''}`}
+            onClick={() => { setSearchOpen((v) => !v); setTimeout(() => searchRef.current?.focus(), 0) }}
+            aria-label="ค้นหา"
+          >
+            <IconSearch />
+          </button>
+          <label className={`search${searchOpen || q ? ' open' : ''}`}>
             <IconSearch />
             <input ref={searchRef} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ค้นหางาน" aria-label="ค้นหางาน" />
           </label>
           <button type="button" className="icon-btn" onClick={() => setSettingsOpen(true)} aria-label="ตั้งค่า" title="ตั้งค่า">
             <IconSettings />
           </button>
-          <button type="button" className="btn primary" onClick={() => openNew()} title="เพิ่มงาน (N)">
+          <button type="button" className="btn primary add-btn" onClick={() => openNew()} title="เพิ่มงาน (N)" aria-label="เพิ่มงาน">
             <IconPlus /><span>เพิ่มงาน</span>
           </button>
         </div>
