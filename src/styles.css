@@ -589,9 +589,9 @@ code { font-family: ui-monospace, monospace; font-size: .92em; padding: 1px 5px;
   .search.open { display: flex; }
   .icon-btn.active { border-color: var(--accent); color: var(--accent-text); }
   /* ปุ่มเพิ่มงานลอยมุมขวาล่าง */
-  .tools .add-btn {
+  .tools .btn.primary.add-btn {
     position: fixed; z-index: 30; right: 16px; bottom: max(16px, env(safe-area-inset-bottom));
-    width: 56px; height: 56px; padding: 0; border-radius: 50%; box-shadow: 0 6px 20px rgb(0 0 0 / 35%);
+    width: 56px; height: 56px; min-width: 56px; aspect-ratio: 1; flex: none; padding: 0; border-radius: 50%; box-shadow: 0 6px 20px rgb(0 0 0 / 35%);
   }
   .tools .add-btn svg { width: 26px; height: 26px; stroke-width: 2.5; }
   .tools .add-btn span { display: none; }
