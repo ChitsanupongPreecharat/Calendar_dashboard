@@ -1,14 +1,14 @@
 /* ============ ธีม ============ */
 :root {
-  --bg: #f4f5fa;
+  --bg: #ffffff;
   --surface: #ffffff;
-  --surface-2: #f8f9fc;
-  --hover: #f0f2f8;
-  --border: #e3e6ef;
-  --border-strong: #cfd4e2;
-  --text: #1b1f2e;
-  --muted: #6b7286;
-  --faint: #a0a6b8;
+  --surface-2: #f6f7f9;
+  --hover: #f1f3f6;
+  --border: #e3e6eb;
+  --border-strong: #c4c9d2;
+  --text: #111318;
+  --muted: #5f6677;
+  --faint: #9aa1b1;
   --accent: #4655d4;
   --accent-soft: #e8eafc;
   --accent-text: #3441b8;
@@ -16,6 +16,10 @@
   --red-soft: #fdecee;
   --green: #12a06a;
   --amber: #c27c00;
+  --ok: #16a34a;
+  --ok-hover: #15803d;
+  --danger: #dc2626;
+  --danger-hover: #b91c1c;
   --shadow: 0 1px 2px rgb(20 24 40 / 6%), 0 4px 16px rgb(20 24 40 / 6%);
   --shadow-lg: 0 10px 40px rgb(20 24 40 / 18%);
   --radius: 12px;
@@ -30,17 +34,19 @@
     --border: #1f1f24; --border-strong: #2f2f36; --text: #ededf2; --muted: #9b9ba8; --faint: #5d5d68;
     --accent: #7b8bff; --accent-soft: #15183a; --accent-text: #adb7ff; --red: #ff6b7d; --red-soft: #2a0e14;
     --green: #22c38a; --amber: #e0a020;
+    --ok: #16a34a; --ok-hover: #22c55e; --danger: #dc2626; --danger-hover: #ef4444;
     --shadow: none; --shadow-lg: 0 10px 40px rgb(0 0 0 / 80%);
     color-scheme: dark;
   }
 }
 :root[data-theme='dark'] {
   --bg: #000000; --surface: #000000; --surface-2: #0d0d10; --hover: #16161a;
-  --border: #1f1f24; --border-strong: #2f2f36; --text: #ededf2; --muted: #9b9ba8; --faint: #5d5d68;
-  --accent: #7b8bff; --accent-soft: #15183a; --accent-text: #adb7ff; --red: #ff6b7d; --red-soft: #2a0e14;
-  --green: #22c38a; --amber: #e0a020;
-  --shadow: none; --shadow-lg: 0 10px 40px rgb(0 0 0 / 80%);
-  color-scheme: dark;
+    --border: #1f1f24; --border-strong: #2f2f36; --text: #ededf2; --muted: #9b9ba8; --faint: #5d5d68;
+    --accent: #7b8bff; --accent-soft: #15183a; --accent-text: #adb7ff; --red: #ff6b7d; --red-soft: #2a0e14;
+    --green: #22c38a; --amber: #e0a020;
+    --ok: #16a34a; --ok-hover: #22c55e; --danger: #dc2626; --danger-hover: #ef4444;
+    --shadow: none; --shadow-lg: 0 10px 40px rgb(0 0 0 / 80%);
+    color-scheme: dark;
 }
 
 /* ============ พื้นฐาน ============ */
@@ -277,8 +283,9 @@ h1, h2, h3 { margin: 0; line-height: 1.25; }
 .bar span { display: block; height: 100%; background: var(--green); border-radius: inherit; transition: width .25s; }
 .overdue-card h3 { font-size: 15px; display: flex; align-items: center; gap: 6px; color: var(--red); }
 
+.quick-add-wrap { margin-bottom: 12px; }
 .quick-add {
-  display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 10px; margin-bottom: 10px;
+  display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 10px;
   border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); color: var(--muted);
 }
 .quick-add:focus-within { border-color: var(--accent); background: var(--surface); }
@@ -287,7 +294,8 @@ h1, h2, h3 { margin: 0; line-height: 1.25; }
 
 /* ============ มุมมองรายการ ============ */
 .list-view { max-width: 820px; margin: 0 auto; padding: 4px 0 40px; }
-.list-view .quick-add { background: var(--surface); padding: 6px 6px 6px 12px; margin-bottom: 18px; box-shadow: var(--shadow); }
+.list-view .quick-add-wrap { margin-bottom: 18px; }
+.list-view .quick-add { background: var(--surface); padding: 6px 6px 6px 12px; box-shadow: var(--shadow); }
 .list-view .quick-add input { height: 36px; font-size: 16px; }
 .group { margin-bottom: 18px; }
 .group h3 { display: flex; align-items: center; gap: 8px; font-size: 15px; margin: 0 0 6px 4px; }
@@ -490,3 +498,75 @@ code { font-family: ui-monospace, monospace; font-size: .92em; padding: 1px 5px;
   border: 1px solid var(--c); background: color-mix(in srgb, var(--c) 15%, transparent); font-size: 14px; }
 .cat-preview i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
 @media (pointer: coarse) { .cat-chips .chip-x { width: 26px; height: 26px; } }
+
+/* ============ เลือกประเภทตอนเพิ่มงานเร็ว ============ */
+.qa-cats { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+.qa-label { font-size: 12.5px; color: var(--muted); margin-right: 2px; }
+.qa-cats button {
+  display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 10px; border-radius: 99px;
+  border: 1px solid var(--border); background: none; font-size: 13px; color: var(--muted);
+}
+.qa-cats button i { width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
+.qa-cats button.on { border-color: var(--c); color: var(--text); font-weight: 600; background: color-mix(in srgb, var(--c) 18%, transparent); }
+@media (pointer: coarse) { .qa-cats button { height: 34px; padding: 0 12px; } }
+
+/* ============ สีงานให้เด่นขึ้น ============ */
+.chip {
+  background: color-mix(in srgb, var(--c, var(--muted)) 26%, var(--surface));
+  border-left-width: 4px; font-weight: 500;
+}
+.chip:hover { background: color-mix(in srgb, var(--c, var(--muted)) 40%, var(--surface)); }
+.chip b { color: inherit; opacity: .8; }
+.chip.done { opacity: .45; }
+.task { background: color-mix(in srgb, var(--c) 9%, var(--surface)); border-left-width: 4px; }
+.task:hover { background: color-mix(in srgb, var(--c) 16%, var(--surface)); }
+.task.done { background: var(--surface); }
+.dots i { width: 7px; height: 7px; }
+:root[data-theme='dark'] .chip {
+  background: color-mix(in srgb, var(--c, var(--muted)) 55%, #000);
+  color: #fff;
+}
+:root[data-theme='dark'] .chip:hover { background: color-mix(in srgb, var(--c, var(--muted)) 70%, #000); }
+:root[data-theme='dark'] .task { background: color-mix(in srgb, var(--c) 18%, #000); }
+:root[data-theme='dark'] .task:hover { background: color-mix(in srgb, var(--c) 22%, #000); }
+:root[data-theme='dark'] .task.done { background: #000; }
+:root[data-theme='dark'] .cat-chips button i, :root[data-theme='dark'] .cat-tag i { box-shadow: 0 0 6px var(--c); }
+
+/* ============ ปุ่ม: เพิ่ม/ตกลง = เขียว, ลบ = แดง ============ */
+.btn.primary { background: var(--ok); color: #fff; font-weight: 600; }
+.btn.primary:hover:not(:disabled) { background: var(--ok-hover); filter: none; }
+.btn.danger-ghost { background: var(--danger); color: #fff; font-weight: 600; }
+.btn.danger-ghost:hover { background: var(--danger-hover); }
+.cat-chips .chip-x { background: var(--danger); color: #fff; }
+
+/* ============ กล่องงาน: ไม่มีขอบซ้าย ใช้พื้นสีตามประเภทแทน ============ */
+.task, .task.compact { border-left: 0; }
+.task { background: color-mix(in srgb, var(--c) 15%, #fff); }
+.task:hover { background: color-mix(in srgb, var(--c) 24%, #fff); }
+.task.done { background: var(--surface-2); }
+.chip { border-left: 0; padding: 1px 7px; background: color-mix(in srgb, var(--c, var(--muted)) 22%, #fff); color: var(--text); }
+.chip:hover { background: color-mix(in srgb, var(--c, var(--muted)) 34%, #fff); }
+:root[data-theme='dark'] .task { background: color-mix(in srgb, var(--c) 32%, #000); }
+:root[data-theme='dark'] .task:hover { background: color-mix(in srgb, var(--c) 44%, #000); }
+:root[data-theme='dark'] .task.done { background: #0d0d10; }
+:root[data-theme='dark'] .task .task-meta { color: #d4d4dc; }
+:root[data-theme='dark'] .check { background: transparent; border-color: rgb(255 255 255 / 55%); }
+:root[data-theme='dark'] .chip { background: color-mix(in srgb, var(--c, var(--muted)) 60%, #000); color: #fff; }
+
+/* ============ งาน 2 ชนิด: ต้องทำ (มีติ๊ก) / เตือนความจำ (ไม่มีติ๊ก) ============ */
+.bell { display: grid; place-items: center; width: 22px; height: 22px; margin-top: 1px; color: var(--c); }
+.bell svg { width: 18px; height: 18px; }
+:root[data-theme='dark'] .bell { color: #fff; }
+@media (pointer: coarse) { .bell { width: 26px; height: 26px; } }
+.chip.is-note svg { width: 11px; height: 11px; flex: none; align-self: center; stroke-width: 2.4; }
+.qa-kind { display: flex; gap: 6px; margin-top: 8px; }
+.qa-kind button {
+  flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px;
+  border-radius: 9px; border: 1px solid var(--border); background: none; font-size: 13px; color: var(--muted);
+}
+.qa-kind button svg { width: 15px; height: 15px; }
+.qa-kind button.on { border-color: var(--accent); background: var(--accent-soft); color: var(--text); font-weight: 600; }
+@media (pointer: coarse) { .qa-kind button { height: 38px; } }
+.kind-seg { width: 100%; }
+.kind-seg { height: auto; min-height: 40px; }
+.kind-seg span { white-space: normal; text-align: center; line-height: 1.25; padding: 6px 10px; }

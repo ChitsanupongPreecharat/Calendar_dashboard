@@ -1,14 +1,15 @@
 import { fmtLong, fmtRelative, todayStr } from '../lib/dates'
-import { isOverdue, sortTasks } from '../lib/tasks'
+import { isOverdue, isTodo, sortTasks } from '../lib/tasks'
 import { useDropTarget } from '../lib/dnd'
 import TaskRow from './TaskRow'
 import QuickAdd from './QuickAdd'
 
 // แผงด้านข้าง: งานของวันที่เลือก + งานที่เลยกำหนด
-export default function DayPanel({ date, tasks, allTasks, catOf, onCreate, onOpen, onToggle, onMove, onPickDate }) {
+export default function DayPanel({ date, tasks, allTasks, catOf, cats, catFilter, onCreate, onOpen, onToggle, onMove, onPickDate }) {
   const [dropProps, over] = useDropTarget((id) => onMove(id, date))
-  const done = tasks.filter((t) => t.done).length
-  const pct = tasks.length ? Math.round((done / tasks.length) * 100) : 0
+  const todos = tasks.filter(isTodo)
+  const done = todos.filter((t) => t.done).length
+  const pct = todos.length ? Math.round((done / todos.length) * 100) : 0
   const rel = fmtRelative(date)
   const isRel = ['วันนี้', 'พรุ่งนี้', 'เมื่อวาน'].includes(rel)
   const overdue = allTasks.filter(isOverdue).sort(sortTasks)
@@ -26,16 +27,18 @@ export default function DayPanel({ date, tasks, allTasks, catOf, onCreate, onOpe
           )}
         </div>
 
-        {tasks.length > 0 && (
-          <div className="progress" aria-label={`เสร็จ ${done} จาก ${tasks.length}`}>
+        {todos.length > 0 && (
+          <div className="progress" aria-label={`เสร็จ ${done} จาก ${todos.length}`}>
             <div className="bar"><span style={{ width: pct + '%' }} /></div>
-            <span>เสร็จ {done}/{tasks.length}</span>
+            <span>เสร็จ {done}/{todos.length}</span>
           </div>
         )}
 
         <QuickAdd
           placeholder="เพิ่มงาน… เช่น 09:30 ประชุม"
           onAdd={(p) => onCreate({ ...p, date })}
+          cats={cats}
+          preferCat={catFilter}
         />
 
         <div className="task-list">

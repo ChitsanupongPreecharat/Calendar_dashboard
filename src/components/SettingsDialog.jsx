@@ -129,7 +129,7 @@ export default function SettingsDialog({ open, onClose, store, sync, onLogout, p
         <div className="set-row">
           <span>ธีม</span>
           <div className="seg">
-            {[['dark', 'ดำ'], ['light', 'สว่าง'], ['auto', 'ตามระบบ']].map(([v, l]) => (
+            {[['dark', 'ดำ'], ['light', 'ขาว'], ['auto', 'ตามระบบ']].map(([v, l]) => (
               <label key={v}>
                 <input type="radio" name="theme" checked={prefs.theme === v} onChange={() => setPrefs({ theme: v })} />
                 <span>{l}</span>

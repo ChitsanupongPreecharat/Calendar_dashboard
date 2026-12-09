@@ -11,7 +11,8 @@ const API = 'https://api.github.com'
 const CFG_KEY = 'calendar-dashboard:github'
 const CACHE_KEY = 'calendar-dashboard:github-cache'
 const TOMBSTONE_DAYS = 90
-const POLL_MS = 30_000
+const POLL_MS = 5_000 // เช็กข้อมูลใหม่จากเครื่องอื่นทุก 5 วินาที (ขณะเปิดแอปอยู่)
+const ERROR_BACKOFF_MS = 60_000
 
 // ---------- ตั้งค่าการเชื่อมต่อ (เก็บเฉพาะในเบราว์เซอร์เครื่องนี้) ----------
 export const DEFAULT_BRANCH = 'data'
@@ -200,6 +201,7 @@ export function createGithubStore(cfg) {
   let timer = null
   let running = null
   let again = false
+  let lastErrorAt = 0
 
   const setStatus = (s) => {
     status = { ...status, ...s, pending: dirty }
@@ -210,7 +212,7 @@ export function createGithubStore(cfg) {
       localStorage.setItem(CACHE_KEY, JSON.stringify({ key: cacheKey, doc, dirty }))
     } catch { /* พื้นที่เต็ม */ }
   }
-  const schedule = (ms = 1500) => {
+  const schedule = (ms = 400) => {
     clearTimeout(timer)
     timer = setTimeout(sync, ms)
   }
@@ -272,16 +274,19 @@ export function createGithubStore(cfg) {
       setStatus({ state: 'offline' })
       return
     }
-    setStatus({ state: 'syncing' })
+    // เช็กเบื้องหลังทุก 5 วินาทีไม่ต้องโชว์ "กำลังซิงก์" ให้กะพริบ — โชว์เฉพาะตอนมีของรอส่ง
+    if (dirty || status.state !== 'ok') setStatus({ state: 'syncing' })
     running = (async () => {
       for (let attempt = 0; attempt < 4; attempt++) {
         try {
           await syncOnce()
+          lastErrorAt = 0
           setStatus({ state: 'ok', at: Date.now(), error: '' })
           return
         } catch (e) {
           // 409/422 = มีเครื่องอื่นเขียนไฟล์พร้อมกัน → ดึงใหม่แล้วรวมอีกรอบ
           if ((e.status === 409 || e.status === 422) && attempt < 3) continue
+          lastErrorAt = Date.now()
           setStatus({ state: e.network ? 'offline' : 'error', error: explain(e) })
           if (e.status === 401) cbs.onAuthError?.()
           return
@@ -348,16 +353,23 @@ export function createGithubStore(cfg) {
       touch()
     },
 
-    // เริ่มซิงก์: ตอนเปิดแอป, ทุก 30 วินาที, ตอนกลับมาที่แอป และตอนกลับมาออนไลน์
+    // เริ่มซิงก์: ตอนเปิดแอป, ทุก 5 วินาที, ตอนกลับมาที่แอป และตอนกลับมาออนไลน์
     subscribe(_userId, callbacks) {
       cbs = callbacks
       cbs.onStatus?.(status)
       sync()
-      const poll = setInterval(() => { if (document.visibilityState === 'visible') sync() }, POLL_MS)
+      // ดึงข้อมูลใหม่: ทุก 5 วินาทีขณะเปิดหน้าอยู่ (ถ้าเพิ่ง error ให้เว้น 1 นาที กันโดน rate limit)
+      const poll = setInterval(() => {
+        if (document.visibilityState !== 'visible') return
+        if (lastErrorAt && Date.now() - lastErrorAt < ERROR_BACKOFF_MS) return
+        sync()
+      }, POLL_MS)
+      // กลับมาที่แอป (สลับแอปบน iPad, เปิดฝาโน้ตบุ๊ก, กลับมาที่แท็บ) → ดึงทันที
       const onVis = () => {
         if (document.visibilityState === 'visible') sync()
         else if (dirty) sync() // กำลังสลับแอป/ปิดจอ ส่งที่ค้างก่อน
       }
+      const onFocus = () => sync()
       const onOnline = () => sync()
       const onStorage = (e) => {
         if (e.key !== CACHE_KEY) return
@@ -367,6 +379,8 @@ export function createGithubStore(cfg) {
         } catch { /* ข้าม */ }
       }
       document.addEventListener('visibilitychange', onVis)
+      window.addEventListener('focus', onFocus)
+      window.addEventListener('pageshow', onFocus)
       window.addEventListener('online', onOnline)
       window.addEventListener('storage', onStorage)
       return () => {
@@ -374,6 +388,8 @@ export function createGithubStore(cfg) {
         clearInterval(poll)
         clearTimeout(timer)
         document.removeEventListener('visibilitychange', onVis)
+        window.removeEventListener('focus', onFocus)
+        window.removeEventListener('pageshow', onFocus)
         window.removeEventListener('online', onOnline)
         window.removeEventListener('storage', onStorage)
       }

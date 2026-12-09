@@ -3,7 +3,7 @@ import { addDaysStr, todayStr, fmtLong } from '../lib/dates'
 import Modal from './Modal'
 import { IconClose } from './Icons'
 
-const EMPTY = { title: '', date: '', time: '', end: '', category: '', priority: 'normal', notes: '', done: false }
+const EMPTY = { title: '', date: '', time: '', end: '', category: '', priority: 'normal', kind: 'task', notes: '', done: false }
 
 function TaskForm({ initial, isNew, cats, onSave, onDelete, onClose }) {
   const [f, setF] = useState({ ...EMPTY, category: cats[0]?.id || '', ...initial })
@@ -25,6 +25,18 @@ function TaskForm({ initial, isNew, cats, onSave, onDelete, onClose }) {
       <div className="dlg-head">
         <h2 id="taskDlgTitle">{isNew ? 'เพิ่มงาน' : 'แก้ไขงาน'}</h2>
         <button type="button" className="icon-btn" onClick={onClose} aria-label="ปิด"><IconClose /></button>
+      </div>
+
+      <div className="field">
+        <span>ชนิด</span>
+        <div className="seg kind-seg" role="radiogroup" aria-label="ชนิด">
+          {[['task', 'ต้องทำให้เสร็จ (มีติ๊ก)'], ['note', 'เตือนความจำ (ไม่มีติ๊ก)']].map(([v, l]) => (
+            <label key={v}>
+              <input type="radio" name="kind" value={v} checked={(f.kind || 'task') === v} onChange={set('kind')} />
+              <span>{l}</span>
+            </label>
+          ))}
+        </div>
       </div>
 
       <label className="field">
@@ -76,7 +88,7 @@ function TaskForm({ initial, isNew, cats, onSave, onDelete, onClose }) {
         <textarea value={f.notes} onChange={set('notes')} rows={4} placeholder="โน้ต ลิงก์ หรือสิ่งที่ต้องเตรียม" />
       </label>
 
-      {!isNew && (
+      {!isNew && f.kind !== 'note' && (
         <label className="checkline"><input type="checkbox" checked={f.done} onChange={set('done')} /> ทำเสร็จแล้ว</label>
       )}
 

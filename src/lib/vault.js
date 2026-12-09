@@ -3,19 +3,20 @@
 
 const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0))
 
+// ลองหา vault.json ในเว็บนี้ก่อน ถ้าไม่มี (เช่นรันบนเครื่องด้วย npm run dev) ใช้ของเว็บจริงตาม VITE_VAULT_URL
 export async function fetchVault() {
-  let r
-  try {
-    r = await fetch('vault.json', { cache: 'no-store' })
-  } catch {
-    throw new Error('เชื่อมต่อเว็บไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่')
+  const urls = ['vault.json', import.meta.env.VITE_VAULT_URL].filter(Boolean)
+  let networkError = false
+  for (const url of urls) {
+    try {
+      const r = await fetch(url, { cache: 'no-store' })
+      if (r.ok) return await r.json()
+    } catch {
+      networkError = true
+    }
   }
-  if (!r.ok) return null
-  try {
-    return await r.json()
-  } catch {
-    return null
-  }
+  if (networkError) throw new Error('เชื่อมต่อเว็บไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่')
+  return null
 }
 
 export async function unlockVault(vault, username, password) {

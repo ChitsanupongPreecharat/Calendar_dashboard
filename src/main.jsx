@@ -12,12 +12,10 @@ import App from './App'
 import './styles.css'
 
 // ใช้ธีมที่เลือกไว้ตั้งแต่หน้า login (ค่าเริ่มต้น: ดำ)
-try {
-  const theme = JSON.parse(localStorage.getItem('calendar-dashboard:prefs'))?.theme || 'dark'
-  if (theme !== 'auto') document.documentElement.dataset.theme = theme
-} catch {
-  document.documentElement.dataset.theme = 'dark'
-}
+let theme = 'dark'
+try { theme = JSON.parse(localStorage.getItem('calendar-dashboard:prefs'))?.theme || 'dark' } catch { /* ใช้ค่าเริ่มต้น */ }
+if (theme === 'auto') theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+document.documentElement.dataset.theme = theme
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

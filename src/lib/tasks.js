@@ -25,4 +25,9 @@ export const matchesQuery = (t, q) => {
   return t.title.toLowerCase().includes(s) || (t.notes || '').toLowerCase().includes(s)
 }
 
-export const isOverdue = (t) => !t.done && !!t.date && t.date < todayStr()
+// งาน 2 ชนิด: 'task' = ต้องทำให้เสร็จ (มีติ๊ก), 'note' = เตือนความจำ (ไม่มีติ๊ก)
+export const isNote = (t) => t.kind === 'note'
+export const isTodo = (t) => !isNote(t)
+export const isOpen = (t) => isTodo(t) && !t.done
+
+export const isOverdue = (t) => isOpen(t) && !!t.date && t.date < todayStr()

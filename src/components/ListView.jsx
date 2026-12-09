@@ -1,21 +1,22 @@
 import { useState } from 'react'
 import { addDaysStr, todayStr } from '../lib/dates'
-import { sortTasks } from '../lib/tasks'
+import { isNote, isTodo, sortTasks } from '../lib/tasks'
 import TaskRow from './TaskRow'
 import QuickAdd from './QuickAdd'
 
 // มุมมอง To-do: แบ่งกลุ่มตามกำหนดส่ง
-export default function ListView({ tasks, catOf, onCreate, onOpen, onToggle }) {
+export default function ListView({ tasks, catOf, cats, catFilter, onCreate, onOpen, onToggle }) {
   const [when, setWhen] = useState('today')
   const [showDone, setShowDone] = useState(false)
 
   const t0 = todayStr()
   const t1 = addDaysStr(t0, 1)
   const t7 = addDaysStr(t0, 7)
-  const open = tasks.filter((t) => !t.done).sort((a, b) =>
+  // งานต้องทำที่ยังไม่เสร็จ + เตือนความจำที่ยังไม่ถึงวัน (เตือนความจำที่ผ่านไปแล้วไม่ต้องแสดง)
+  const open = tasks.filter((t) => (isTodo(t) ? !t.done : !t.date || t.date >= t0)).sort((a, b) =>
     (a.date || '9999').localeCompare(b.date || '9999') || sortTasks(a, b))
   const groups = [
-    { key: 'overdue', title: 'เลยกำหนด', tone: 'red', items: open.filter((t) => t.date && t.date < t0) },
+    { key: 'overdue', title: 'เลยกำหนด', tone: 'red', items: open.filter((t) => isTodo(t) && t.date && t.date < t0) },
     { key: 'today', title: 'วันนี้', tone: 'accent', items: open.filter((t) => t.date === t0) },
     { key: 'tomorrow', title: 'พรุ่งนี้', items: open.filter((t) => t.date === t1) },
     { key: 'week', title: '7 วันข้างหน้า', items: open.filter((t) => t.date > t1 && t.date <= t7) },
@@ -23,7 +24,7 @@ export default function ListView({ tasks, catOf, onCreate, onOpen, onToggle }) {
     { key: 'nodate', title: 'ไม่ระบุวัน', items: open.filter((t) => !t.date) },
   ]
   const done = tasks
-    .filter((t) => t.done)
+    .filter((t) => isTodo(t) && t.done)
     .sort((a, b) => String(b.doneAt || b.updatedAt || '').localeCompare(String(a.doneAt || a.updatedAt || '')))
 
   const add = (p) => {
@@ -33,7 +34,7 @@ export default function ListView({ tasks, catOf, onCreate, onOpen, onToggle }) {
 
   return (
     <div className="list-view">
-      <QuickAdd placeholder="เพิ่มงานใหม่… แล้วกด Enter" onAdd={add}>
+      <QuickAdd placeholder="เพิ่มงานใหม่… แล้วกด Enter" onAdd={add} cats={cats} preferCat={catFilter}>
         <select value={when} onChange={(e) => setWhen(e.target.value)} aria-label="กำหนดวัน">
           <option value="today">วันนี้</option>
           <option value="tomorrow">พรุ่งนี้</option>

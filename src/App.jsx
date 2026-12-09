@@ -4,7 +4,7 @@ import { readConfig, saveConfig, clearConfig, createGithubStore } from './lib/gi
 import {
   addDays, addMonths, fmtMonthTitle, fmtWeekTitle, parseYmd, startOfWeek, todayStr,
 } from './lib/dates'
-import { groupByDate, isOverdue, matchesQuery, sortTasks } from './lib/tasks'
+import { groupByDate, isOpen, isOverdue, matchesQuery, sortTasks } from './lib/tasks'
 import MonthView from './components/MonthView'
 import WeekView from './components/WeekView'
 import ListView from './components/ListView'
@@ -122,18 +122,22 @@ function Planner({ store, onLogout }) {
 
   // ธีม
   useEffect(() => {
-    const root = document.documentElement
-    if (prefs.theme === 'auto') delete root.dataset.theme
-    else root.dataset.theme = prefs.theme
-    const dark = prefs.theme === 'dark' || (prefs.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches)
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#000000' : '#f4f5fa')
+    const mq = matchMedia('(prefers-color-scheme: dark)')
+    const apply = () => {
+      const dark = prefs.theme === 'dark' || (prefs.theme === 'auto' && mq.matches)
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#000000' : '#ffffff')
+    }
+    apply()
+    mq.addEventListener('change', apply)
+    return () => mq.removeEventListener('change', apply)
   }, [prefs.theme])
 
   // ---------- การแก้ไขข้อมูล (อัปเดตหน้าจอทันที แล้วค่อยบันทึก) ----------
   const createTask = useCallback(async (draft) => {
     const now = new Date().toISOString()
     const temp = {
-      notes: '', date: '', time: '', end: '', priority: 'normal', done: false, doneAt: null,
+      notes: '', date: '', time: '', end: '', priority: 'normal', kind: 'task', done: false, doneAt: null,
       category: cats[0]?.id || 'work', ...draft, id: newId(), createdAt: now, updatedAt: now,
     }
     setTasks((l) => [...l, temp])
@@ -200,7 +204,7 @@ function Planner({ store, onLogout }) {
     setEditing(null)
     const fields = {
       title: form.title, notes: form.notes, date: form.date, time: form.time, end: form.end,
-      category: form.category, priority: form.priority, done: !!form.done,
+      category: form.category, priority: form.priority, kind: form.kind || 'task', done: form.kind === 'note' ? false : !!form.done,
     }
     if (isNew) {
       await createTask(fields)
@@ -243,7 +247,7 @@ function Planner({ store, onLogout }) {
   const calendarTasks = useMemo(() => (prefs.hideDone ? filtered.filter((t) => !t.done) : filtered), [filtered, prefs.hideDone])
   const byDate = useMemo(() => groupByDate(calendarTasks), [calendarTasks])
   const dayTasks = useMemo(() => filtered.filter((t) => t.date === selected).sort(sortTasks), [filtered, selected])
-  const openCount = tasks.filter((t) => !t.done).length
+  const openCount = tasks.filter(isOpen).length
   const overdueCount = tasks.filter(isOverdue).length
 
   // ---------- การนำทาง ----------
@@ -356,7 +360,7 @@ function Planner({ store, onLogout }) {
           ) : view === 'week' ? (
             <WeekView {...viewProps} />
           ) : (
-            <ListView tasks={filtered} catOf={catOf} onCreate={createTask} onOpen={openTask} onToggle={toggleDone} />
+            <ListView tasks={filtered} catOf={catOf} cats={cats} catFilter={catFilter} onCreate={createTask} onOpen={openTask} onToggle={toggleDone} />
           )}
         </main>
 
@@ -367,6 +371,8 @@ function Planner({ store, onLogout }) {
               tasks={dayTasks}
               allTasks={filtered}
               catOf={catOf}
+              cats={cats}
+              catFilter={catFilter}
               onCreate={createTask}
               onOpen={openTask}
               onToggle={toggleDone}

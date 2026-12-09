@@ -14,5 +14,6 @@ export const IconSettings = () => (
     <circle cx="16" cy="7" r="2" /><circle cx="10" cy="17" r="2" />
   </svg>
 )
+export const IconBell = () => <svg {...base}><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z" /><path d="M10 20.5a2 2 0 0 0 4 0" /></svg>
 export const IconCloud = () => <svg {...base}><path d="M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 9.5 4.3 4.3 0 0 0 7 18z" /></svg>
 export const IconDevice = () => <svg {...base}><rect x="4" y="4" width="16" height="12" rx="2" /><path d="M9 20h6M12 16v4" /></svg>

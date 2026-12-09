@@ -1,13 +1,15 @@
 import { addDays, startOfMonth, startOfWeek, ymd, TH_DAYS_SHORT } from '../lib/dates'
 import { useDropTarget } from '../lib/dnd'
 import { setDragTask } from './TaskRow'
+import { isNote, isOpen } from '../lib/tasks'
+import { IconBell } from './Icons'
 
 const MAX_CHIPS = 4
 
 function DayCell({ date, inMonth, isToday, isSelected, tasks, catOf, onSelect, onOpen, onNew, onMove }) {
   const s = ymd(date)
   const [dropProps, over] = useDropTarget((id) => onMove(id, s))
-  const open = tasks.filter((t) => !t.done).length
+  const open = tasks.filter(isOpen).length
   const dow = date.getDay()
   const cls = [
     'cell',
@@ -38,13 +40,14 @@ function DayCell({ date, inMonth, isToday, isSelected, tasks, catOf, onSelect, o
         {tasks.slice(0, MAX_CHIPS).map((t) => (
           <div
             key={t.id}
-            className={`chip${t.done ? ' done' : ''}${t.priority === 'high' ? ' high' : ''}`}
+            className={`chip${t.done && !isNote(t) ? ' done' : ''}${t.priority === 'high' ? ' high' : ''}${isNote(t) ? ' is-note' : ''}`}
             style={{ '--c': catOf(t.category)?.color }}
             draggable
             onDragStart={(e) => setDragTask(e, t.id)}
             onClick={(e) => { e.stopPropagation(); onOpen(t) }}
             title={t.title}
           >
+            {isNote(t) && <IconBell />}
             {t.time && <b>{t.time}</b>}
             <span>{t.title}</span>
           </div>
