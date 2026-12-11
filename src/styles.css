@@ -360,14 +360,14 @@ dialog[open] { animation: pop .16s ease-out; }
 .storage-box.gcal svg { color: var(--accent); }
 .storage-box.gcal.ok svg { color: var(--green); }
 .storage-box.gcal.err { background: var(--red-soft); }
-.storage-box.gcal.err svg, .storage-box.gcal.err a { color: var(--red); }
-.storage-box.gcal.warn { background: color-mix(in srgb, var(--amber) 8%, transparent); }
-.storage-box.gcal.warn svg { color: var(--amber); }
-.gcal-colors { list-style: none; margin: 0 0 6px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px 14px; }
-.gcal-colors li { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.gcal-colors i { flex: none; width: 14px; height: 14px; border-radius: 50%; }
-.gcal-colors span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.btn.mono { font: 600 13px ui-monospace, 'SFMono-Regular', Consolas, monospace; }
+.storage-box.gcal.err svg { color: var(--red); }
+.gcal-steps { margin: 4px 0 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 1.55; }
+.gcal-steps li::marker { color: var(--muted); font-weight: 600; }
+.gcal-connect { display: flex; gap: 8px; margin-top: 6px; }
+.gcal-connect input { flex: 1; min-width: 0; height: 34px; padding: 0 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); color: var(--text); font-size: 13px; }
+.gcal-update { padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--amber) 10%, transparent); margin-bottom: 8px; }
+.gcal-update .hint { margin-top: 0; }
+a.btn { display: inline-flex; align-items: center; text-decoration: none; }
 .cat-editor { display: flex; flex-direction: column; gap: 6px; }
 .cat-row { display: flex; gap: 8px; align-items: center; }
 .cat-row input[type='color'] { width: 38px; height: 34px; padding: 2px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }

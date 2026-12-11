@@ -6,7 +6,7 @@
 // - ออฟไลน์ก็ใช้ได้ พอกลับมาออนไลน์จะซิงก์ให้เอง
 
 import { DEFAULT_CATS, newId } from './local'
-import { createGcalTrigger } from './gcal'
+import { createGcalPusher } from './gcal'
 
 const API = 'https://api.github.com'
 const CFG_KEY = 'calendar-dashboard:github'
@@ -138,7 +138,8 @@ export async function connect({ token, repoFull, branch = DEFAULT_BRANCH, path =
 }
 
 // ---------- รวมข้อมูลจากสองฝั่ง ----------
-const EMPTY_DOC = () => ({ tasks: [], cats: DEFAULT_CATS, catsUpdatedAt: 0 })
+// gcal = ลิงก์สคริปต์ Google Calendar ({ url, key }) เก็บในไฟล์ข้อมูลเพื่อให้ทุกเครื่องใช้ร่วมกัน
+const EMPTY_DOC = () => ({ tasks: [], cats: DEFAULT_CATS, catsUpdatedAt: 0, gcal: null, gcalUpdatedAt: 0 })
 
 export function mergeDocs(a, b) {
   const map = new Map()
@@ -149,10 +150,13 @@ export function mergeDocs(a, b) {
   const cutoff = new Date(Date.now() - TOMBSTONE_DAYS * 864e5).toISOString()
   const tasks = [...map.values()].filter((t) => !(t.deleted && String(t.updatedAt) < cutoff))
   const bNewer = (b.catsUpdatedAt || 0) > (a.catsUpdatedAt || 0)
+  const gNewer = (b.gcalUpdatedAt || 0) > (a.gcalUpdatedAt || 0)
   return {
     tasks,
     cats: bNewer ? b.cats : a.cats,
     catsUpdatedAt: Math.max(a.catsUpdatedAt || 0, b.catsUpdatedAt || 0),
+    gcal: (gNewer ? b.gcal : a.gcal) || null,
+    gcalUpdatedAt: Math.max(a.gcalUpdatedAt || 0, b.gcalUpdatedAt || 0),
   }
 }
 
@@ -161,6 +165,8 @@ const serialize = (d) => ({
   version: 1,
   catsUpdatedAt: d.catsUpdatedAt || 0,
   cats: d.cats,
+  // ใส่เฉพาะเมื่อเคยตั้งค่า Google Calendar (ไฟล์เดิมจะได้ไม่เปลี่ยน)
+  ...(d.gcalUpdatedAt ? { gcalUpdatedAt: d.gcalUpdatedAt, gcal: d.gcal || null } : {}),
   tasks: [...d.tasks].sort((x, y) => (x.id < y.id ? -1 : 1)),
 })
 const sameDoc = (x, y) => JSON.stringify(serialize(x)) === JSON.stringify(serialize(y))
@@ -182,7 +188,6 @@ export function seedCache(cfg, local) {
 // ---------- store ----------
 export function createGithubStore(cfg) {
   const cacheKey = `${cfg.owner}/${cfg.repo}@${cfg.branch}:${cfg.path}`
-  const gcal = createGcalTrigger(cfg) // ส่งต่อไป Google Calendar หลังข้อมูลขึ้น GitHub
   const base = `/repos/${cfg.owner}/${cfg.repo}/contents/${encPath(cfg.path)}`
 
   let doc = EMPTY_DOC()
@@ -200,6 +205,8 @@ export function createGithubStore(cfg) {
 
   let cbs = {}
   let status = { state: 'idle', at: null, error: '', pending: dirty }
+  // ส่งงานต่อไป Google Calendar หลังข้อมูลขึ้น GitHub แล้ว
+  const gcal = createGcalPusher({ getGcal: () => doc.gcal, getDoc: () => doc })
   let timer = null
   let running = null
   let again = false
@@ -233,7 +240,16 @@ export function createGithubStore(cfg) {
       // ไฟล์ใหญ่กว่า 1MB API จะไม่ส่ง content มา ต้องดึงผ่าน blob แทน
       const b64 = f.content || (await gh(cfg, `/repos/${cfg.owner}/${cfg.repo}/git/blobs/${f.sha}`)).content
       const data = JSON.parse(b64decode(b64))
-      return { data: { tasks: data.tasks || [], cats: data.cats?.length ? data.cats : DEFAULT_CATS, catsUpdatedAt: data.catsUpdatedAt || 0 }, sha: f.sha }
+      return {
+        data: {
+          tasks: data.tasks || [],
+          cats: data.cats?.length ? data.cats : DEFAULT_CATS,
+          catsUpdatedAt: data.catsUpdatedAt || 0,
+          gcal: data.gcal || null,
+          gcalUpdatedAt: data.gcalUpdatedAt || 0,
+        },
+        sha: f.sha,
+      }
     } catch (e) {
       if (e.status === 404) return { data: null, sha: null }
       throw e
@@ -313,6 +329,12 @@ export function createGithubStore(cfg) {
     mode: 'github',
     cfg,
     gcal,
+    getGcal: () => doc.gcal || null,
+    // เชื่อมต่อ/ยกเลิกสคริปต์ Google Calendar (ซิงก์ไปทุกเครื่อง)
+    async saveGcal(g) {
+      doc = { ...doc, gcal: g, gcalUpdatedAt: Date.now() }
+      touch()
+    },
     getStatus: () => status,
     syncNow: () => sync(),
 

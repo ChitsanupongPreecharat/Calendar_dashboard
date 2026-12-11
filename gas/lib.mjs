@@ -1,5 +1,6 @@
 // แปลงงานในแอปเป็น event ของ Google Calendar และคำนวณว่าต้องสร้าง/แก้/ย้าย/ลบอะไร
-// (ไม่มีการเรียก API ในไฟล์นี้ — ส่วนที่คุยกับ Google อยู่ใน gcal-sync.mjs)
+// ไม่มีการเรียก API ในไฟล์นี้ — ส่วนที่คุยกับ Google อยู่ใน gas/main.js
+// ไฟล์นี้ถูกรวมเข้าไปใน Google Apps Script (scripts/build-gas.mjs) จึงห้าม import อะไรเพิ่ม
 
 export const TZ = 'Asia/Bangkok'
 const TZ_OFFSET = '+07:00' // ประเทศไทยไม่มีเวลาออมแสง
@@ -129,7 +130,14 @@ export const catKeyFromDescription = (desc) => {
   return m ? m[1] : null
 }
 
-// desired: [{ key, name }] · existing: [{ key, id, summary }]
+const HEX_RE = /^#[0-9a-f]{6}$/i
+export const textColorFor = (hex) => {
+  const n = parseInt(hex.slice(1), 16)
+  const lum = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255
+  return lum > 0.6 ? '#000000' : '#ffffff'
+}
+
+// desired: [{ key, name, color }] · existing: [{ key, id, summary, color }]
 export function planCalendars(desired, existing) {
   const byKey = {}
   const remove = []
@@ -146,13 +154,17 @@ export function planCalendars(desired, existing) {
   }
   const create = []
   const rename = []
+  const recolor = []
   for (const d of desired) {
     const id = byKey[d.key]
     if (!id) create.push(d)
     else {
       const cur = existing.find((c) => c.id === id)
       if (cur && cur.summary !== d.name) rename.push({ id, key: d.key, name: d.name })
+      if (cur && HEX_RE.test(d.color || '') && String(cur.color || '').toLowerCase() !== d.color.toLowerCase()) {
+        recolor.push({ id, key: d.key, color: d.color })
+      }
     }
   }
-  return { create, rename, remove, byKey }
+  return { create, rename, recolor, remove, byKey }
 }

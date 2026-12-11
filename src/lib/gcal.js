@@ -1,118 +1,141 @@
-// สั่ง GitHub Actions (.github/workflows/gcal-sync.yml) ให้ส่งงานไป Google Calendar
+// ส่งงานไป Google Calendar ผ่าน Google Apps Script ในบัญชี Google ของผู้ใช้เอง (โค้ดอยู่ที่ gas/)
 //
-// - หลังข้อมูลขึ้น GitHub แล้ว รอ 5 วินาที (รวมการแก้หลายครั้งติดกัน) แล้วสั่งรัน workflow
-// - ใช้ token แยก (actionsToken ใน vault) ที่มีสิทธิ์แค่ Actions ของ repo เว็บนี้
-// - ถ้าไม่มี token หรือสั่งไม่สำเร็จ GitHub ก็ยังส่งให้เองทุก 15 นาที
+// - แอปส่งงานทั้งหมด (snapshot) ไปที่ Web app ของสคริปต์ แล้วสคริปต์สร้าง/แก้/ลบ event ให้ตรงกัน
+// - ส่งหลังข้อมูลขึ้น GitHub แล้ว รอ 5 วินาทีเพื่อรวมการแก้หลายครั้งติดกัน
+// - ส่งไม่สำเร็จ (ออฟไลน์/ปิดแอปก่อน) จะค้างไว้ แล้วส่งตอนเปิดแอปหรือกลับมาออนไลน์ครั้งถัดไป
+// - ลิงก์ + รหัสจับคู่ ({ url, key }) เก็บในไฟล์ข้อมูล (private repo) ทุกเครื่องจึงใช้ร่วมกันได้
 
-const API = 'https://api.github.com'
-const WORKFLOW = 'gcal-sync.yml'
+export const SCRIPT_FILE = 'google-apps-script.js' // สร้างตอน build จาก gas/ (scripts/build-gas.mjs)
+export const SCRIPT_VERSION = import.meta.env.VITE_GAS_VERSION || ''
+export const APPS_SCRIPT_HOME = 'https://script.google.com/home'
+export const SYNCSELECT_URL = 'https://calendar.google.com/calendar/syncselect'
+export const WEBAPP_RE = /^https:\/\/script\.google\.com\/(macros|a\/macros\/[^/]+)\/s\/[\w-]{20,}\/exec\/?$/
+
+const RESULT_KEY = 'calendar-dashboard:gcal-last'
 const PENDING_KEY = 'calendar-dashboard:gcal-pending'
 const DEBOUNCE_MS = 5_000
+const KEEPALIVE_MAX = 60_000 // fetch keepalive ส่งได้ไม่เกิน 64KB
 
-// เว็บอยู่ที่ name.github.io/Calendar_dashboard → name/Calendar_dashboard
-const pagesRepo = () => {
-  const m = location.hostname.match(/^([^.]+)\.github\.io$/i)
-  const seg = location.pathname.split('/').filter(Boolean)[0]
-  return m && seg ? `${m[1]}/${seg}` : ''
+export const newPairKey = () => {
+  const b = crypto.getRandomValues(new Uint8Array(24))
+  return btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 }
 
-export const appRepoOf = (cfg) => cfg.appRepo || pagesRepo() || `${cfg.owner}/Calendar_dashboard`
-export const canDispatch = (cfg) => !!cfg.actionsToken
-export const actionsUrl = (cfg) => `https://github.com/${appRepoOf(cfg)}/actions/workflows/${WORKFLOW}`
-export const guideUrl = (cfg) => `https://github.com/${appRepoOf(cfg)}#google-calendar`
-export const SYNCSELECT_URL = 'https://calendar.google.com/calendar/syncselect'
+// ส่งเฉพาะข้อมูลที่ใช้สร้าง event (ไม่ส่งงานที่ลบแล้ว)
+export const snapshot = (doc) => ({
+  cats: (doc.cats || []).map(({ id, name, color }) => ({ id, name, color })),
+  tasks: (doc.tasks || [])
+    .filter((t) => !t.deleted)
+    .map(({ id, title, notes, date, time, end, category, priority, kind, done }) => ({ id, title, notes, date, time, end, category, priority, kind, done })),
+})
 
-async function call(cfg, path, { method = 'GET', body, keepalive = false } = {}) {
+// Content-Type text/plain = ไม่มี preflight จึงเรียก Apps Script จากเว็บได้ตรงๆ
+export async function postToScript(url, body, { keepalive = false } = {}) {
+  const payload = JSON.stringify(body)
   let r
   try {
-    r = await fetch(`${API}/repos/${appRepoOf(cfg)}${path}`, {
-      method,
-      cache: 'no-store',
-      keepalive,
-      headers: {
-        Accept: 'application/vnd.github+json',
-        'X-GitHub-Api-Version': '2022-11-28',
-        ...(cfg.actionsToken ? { Authorization: `Bearer ${cfg.actionsToken}` } : {}),
-        ...(body ? { 'Content-Type': 'application/json' } : {}),
-      },
-      body: body ? JSON.stringify(body) : undefined,
-    })
+    r = await fetch(url, { method: 'POST', body: payload, keepalive: keepalive && payload.length < KEEPALIVE_MAX, cache: 'no-store' })
   } catch {
-    const e = new Error('เชื่อมต่อ GitHub ไม่ได้ (ออฟไลน์?)')
+    const e = new Error(navigator.onLine
+      ? 'ติดต่อสคริปต์ไม่ได้ — ตรวจว่า Deploy เป็น Web app และตั้ง Who has access: Anyone'
+      : 'ออฟไลน์อยู่ จะส่งให้เมื่อกลับมาออนไลน์')
     e.network = true
     throw e
   }
-  if (r.ok) return r.status === 204 ? null : r.json()
-  let msg = ''
-  try { msg = (await r.json()).message } catch { /* ไม่มี body */ }
-  const e = new Error(
-    r.status === 401 ? 'token สั่งซิงก์ (CAL_ACTIONS_TOKEN) ไม่ถูกต้องหรือหมดอายุ'
-      : r.status === 403 ? 'token สั่งซิงก์ไม่มีสิทธิ์ Actions: Read and write'
-        : r.status === 404 ? 'ไม่พบ workflow gcal-sync (ยังไม่ได้ push โค้ด หรือ token ไม่ได้เลือก repo นี้)'
-          : msg || `HTTP ${r.status}`,
-  )
-  e.status = r.status
-  throw e
-}
-
-export const dispatchNow = (cfg, opts) =>
-  call(cfg, `/actions/workflows/${WORKFLOW}/dispatches`, { method: 'POST', body: { ref: 'main' }, ...opts })
-
-// รอบล่าสุดของ workflow → { state, at, url } หรือ null ถ้ายังไม่เคยรัน
-export async function lastRun(cfg) {
   let j
   try {
-    j = await call(cfg, `/actions/workflows/${WORKFLOW}/runs?per_page=1`)
-  } catch (e) {
-    if (e.status === 404) return null
+    j = await r.json()
+  } catch {
+    throw new Error(r.ok ? 'สคริปต์ตอบกลับไม่ถูกต้อง — ตรวจว่าใช้ลิงก์ Web app (ลงท้าย /exec) และตั้ง Who has access: Anyone' : `สคริปต์ตอบ HTTP ${r.status}`)
+  }
+  if (!j.ok) {
+    const e = new Error(j.error || 'สคริปต์แจ้งข้อผิดพลาด')
+    e.code = j.code
     throw e
   }
-  const run = j.workflow_runs?.[0]
-  if (!run) return null
-  const state = run.status !== 'completed' ? 'running' : run.conclusion
-  return { state, at: run.run_started_at || run.created_at, url: run.html_url }
+  return j
 }
 
-export function createGcalTrigger(cfg) {
+// ผลการส่งล่าสุดของเครื่องนี้ { state: 'ok'|'error', at, result?, error?, version? }
+export const lastResult = () => {
+  try { return JSON.parse(localStorage.getItem(RESULT_KEY)) } catch { return null }
+}
+
+export function createGcalPusher({ getGcal, getDoc }) {
   let timer = null
-  const enabled = canDispatch(cfg)
+  let running = null
+  let again = false
+  const listeners = new Set()
+
   const setPending = (on) => {
     try { on ? localStorage.setItem(PENDING_KEY, '1') : localStorage.removeItem(PENDING_KEY) } catch { /* โหมดส่วนตัว */ }
   }
   const isPending = () => {
     try { return !!localStorage.getItem(PENDING_KEY) } catch { return false }
   }
+  const emit = (st) => {
+    if (st.state !== 'sending') {
+      try { localStorage.setItem(RESULT_KEY, JSON.stringify(st)) } catch { /* เต็ม */ }
+    }
+    listeners.forEach((fn) => fn(st))
+  }
+  const schedule = (delay) => {
+    clearTimeout(timer)
+    timer = setTimeout(() => send(), delay)
+  }
 
-  const fire = async (opts) => {
+  async function send(opts = {}) {
     clearTimeout(timer)
     timer = null
-    if (!navigator.onLine) return // ค้างไว้ ส่งตอนกลับมาออนไลน์
+    const g = getGcal()
+    if (!g?.url) return setPending(false)
+    if (running) {
+      again = true
+      return running
+    }
+    running = (async () => {
+      emit({ state: 'sending', at: Date.now() })
+      try {
+        const j = await postToScript(g.url, { action: 'sync', key: g.key, doc: snapshot(getDoc()) }, opts)
+        setPending(false)
+        emit({ state: 'ok', at: Date.now(), result: j.result, version: j.version })
+        if (j.result?.incomplete) again = true // งานเยอะจนหมดเวลา → ส่งต่ออีกรอบ
+      } catch (e) {
+        emit({ state: 'error', at: Date.now(), error: e.message, code: e.code || '' })
+        if (e.code === 'busy') again = true
+        else if (!e.network) setPending(false) // ตั้งค่าผิด → ไม่ลองซ้ำเอง (กดส่งใหม่ในหน้าตั้งค่าได้)
+      }
+    })()
     try {
-      await dispatchNow(cfg, opts)
-      setPending(false)
-    } catch (e) {
-      // token ใช้ไม่ได้ → ไม่ต้องลองซ้ำ (รอบสำรองทุก 15 นาทียังทำงาน)
-      if (!e.network) setPending(false)
-      console.warn('สั่งส่งงานไป Google Calendar ไม่สำเร็จ:', e.message)
+      await running
+    } finally {
+      running = null
+      if (again) {
+        again = false
+        schedule(2_000)
+      }
     }
   }
 
   return {
-    enabled,
     // เรียกหลังข้อมูลขึ้น GitHub สำเร็จ
     kick(delay = DEBOUNCE_MS) {
-      if (!enabled) return
+      if (!getGcal()?.url) return
       setPending(true)
-      clearTimeout(timer)
-      timer = setTimeout(fire, delay)
+      schedule(delay)
     },
+    sendNow: () => send(),
     // เปิดแอป / กลับมาออนไลน์: ถ้ามีรอบที่ค้างจากครั้งก่อน ส่งเลย
     resume() {
-      if (enabled && !timer && isPending()) timer = setTimeout(fire, 1_000)
+      if (!timer && !running && isPending() && getGcal()?.url) schedule(1_500)
     },
-    // กำลังสลับแอป/ปิดหน้า: ถ้ารออยู่ ส่งทันที (keepalive ให้ส่งได้แม้หน้าปิด)
+    // กำลังสลับแอป/ปิดหน้า: ถ้ารออยู่ ส่งทันที
     flush() {
-      if (timer) fire({ keepalive: true })
+      if (timer) send({ keepalive: true })
+    },
+    subscribe(fn) {
+      listeners.add(fn)
+      return () => listeners.delete(fn)
     },
   }
 }

@@ -117,7 +117,7 @@ export default function SettingsDialog({ open, onClose, store, sync, onLogout, p
       {gh && (
         <section className="set-sec">
           <h3>Google Calendar (วิดเจ็ต iPhone)</h3>
-          <GcalSection cfg={gh} cats={cats} notify={notify} />
+          <GcalSection store={store} cats={cats} notify={notify} />
         </section>
       )}
 

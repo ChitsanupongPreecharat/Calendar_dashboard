@@ -7,7 +7,7 @@
 - **ฐานข้อมูลคือ private repo บน GitHub** เก็บงานทั้งหมดเป็นไฟล์ JSON ผ่าน GitHub API จึงไม่ต้องสมัครบริการอื่น
 - มีระบบ login ด้วย username/password โดย token ถูกซ่อนไว้หลังบ้าน
 - Deploy ขึ้น GitHub Pages อัตโนมัติด้วย GitHub Actions
-- **ส่งงานไป Google Calendar อัตโนมัติ** แยกปฏิทินตามประเภท ให้วิดเจ็ตปฏิทินบน iPhone เห็นงานโดยไม่ต้องเปิดแอป ([วิธีตั้งค่า](#google-calendar))
+- **ส่งงานไป Google Calendar อัตโนมัติ** แยกปฏิทินและสีตามประเภท ให้วิดเจ็ตปฏิทินบน iPhone เห็นงานโดยไม่ต้องเปิดแอป ([วิธีตั้งค่า](#google-calendar))
 
 ## ความสามารถ
 
@@ -74,73 +74,50 @@ push โค้ด หรือไปที่แท็บ **Actions → Deploy t
 
 ## ส่งงานไป Google Calendar (ให้วิดเจ็ตบน iPhone เห็นงาน)
 
-GitHub Actions (`.github/workflows/gcal-sync.yml`) อ่านไฟล์งานจาก repo ข้อมูล แล้วส่งไปที่ Google Calendar ผ่าน **service account** ของ Google
-(ไม่มี token หมดอายุ จึงไม่ต้องล็อกอิน Google ซ้ำ)
+ใช้ **Google Apps Script** ในบัญชี Google ของคุณเอง (ไม่ต้องสมัครบริการอื่น ไม่ต้องเข้า Google Cloud และไม่มีคีย์ให้เก็บ)
+แอปจะส่งงานทั้งหมดไปที่สคริปต์ แล้วสคริปต์สร้าง แก้ และลบ event ใน Google Calendar ให้ตรงกับแอป
 
-- แต่ละ**ประเภท**จะได้ปฏิทินของตัวเองใน Google เช่น งาน / ประชุม / เรียน / ส่วนตัว ตั้งสีให้แต่ละปฏิทินได้ วิดเจ็ตบน iPhone จะแสดงงานตามสีนั้น
-- แอปสั่งส่งทันทีหลังแก้งาน (ภายในประมาณ 1 นาที) และ GitHub ส่งซ้ำให้เองทุก 15 นาทีเผื่อพลาด
-- งานที่ไม่ระบุวันจะไม่ถูกส่ง · ไม่มีเวลา = event ทั้งวัน · มีเวลาเริ่มแต่ไม่มีเวลาจบ = ยาว 1 ชั่วโมง
+- แต่ละ**ประเภท**ได้ปฏิทินของตัวเองใน Google ชื่อและสีตรงกับในแอป (เปลี่ยนในแอปแล้ว Google เปลี่ยนตาม) วิดเจ็ตบน iPhone จึงแสดงสีตามประเภท
+- ส่งหลังแก้งานประมาณ 5 วินาที ถ้าออฟไลน์หรือปิดแอปไปก่อน จะส่งตอนเปิดแอปครั้งถัดไป
+- งานที่ไม่ระบุวันไม่ถูกส่ง · ไม่มีเวลา = event ทั้งวัน · มีเวลาเริ่มแต่ไม่มีเวลาจบ = ยาว 1 ชั่วโมง
 - งานที่เสร็จแล้วขึ้นต้นด้วย `✓` · งานสำคัญขึ้นต้นด้วย `❗` · รายละเอียดงานไปอยู่ในโน้ตของ event
-- ซิงก์**ทางเดียว** (แอป → Google): แก้ event พวกนี้ใน Google แล้วจะถูกเขียนทับในรอบถัดไป ส่วน event ที่เพิ่มเองในปฏิทินนั้นจะไม่ถูกแตะ
+- ซิงก์**ทางเดียว** (แอป → Google): แก้ event พวกนี้ใน Google แล้วจะถูกเขียนทับรอบถัดไป ส่วน event ที่เพิ่มเองในปฏิทินนั้นจะไม่ถูกแตะ
 - ลบประเภทในแอป ปฏิทินของประเภทนั้นใน Google จะถูกลบด้วย งานที่ไม่มีประเภทแล้วจะไปอยู่ปฏิทิน "อื่นๆ"
 
-### ตั้งค่าครั้งเดียว
+### ตั้งค่าครั้งเดียว (บนคอม ประมาณ 5 นาที)
 
-**1) สร้างโปรเจกต์ใน Google Cloud และเปิด Calendar API** (ใช้บัญชี Gmail เดิม ฟรี)
+ในแอปไปที่ **ตั้งค่า → Google Calendar** จะมีขั้นตอนพร้อมปุ่มให้ทำตามได้เลย
 
-1. เปิด https://console.cloud.google.com/projectcreate ตั้งชื่อ เช่น `calendar-dashboard` แล้วกด **Create**
-2. เปิด https://console.cloud.google.com/apis/library/calendar-json.googleapis.com เลือกโปรเจกต์ที่เพิ่งสร้าง (มุมซ้ายบน) แล้วกด **Enable**
+1. กด **คัดลอกโค้ดสคริปต์**
+2. เปิด https://script.google.com → **New project** → ลบโค้ดเดิมทั้งหมด แล้ววางโค้ด → กด 💾 **Save**
+3. ทางซ้ายกด **Services ＋** → เลือก **Google Calendar API** → **Add**
+4. ด้านบนเลือกฟังก์ชัน **checkSetup** → **Run** → อนุญาตสิทธิ์
+   (ถ้าขึ้น "Google hasn't verified this app" กด **Advanced → Go to … (unsafe) → Allow** — เป็นสคริปต์ที่อยู่ในบัญชีของคุณเอง)
+5. **Deploy → New deployment** → ⚙ เลือก **Web app** → Execute as: **Me** · Who has access: **Anyone** → **Deploy** → คัดลอก **Web app URL** (ลงท้ายด้วย `/exec`)
+6. กลับมาที่แอป วางลิงก์แล้วกด **เชื่อมต่อ** — ทำเครื่องเดียวพอ เพราะลิงก์ถูกเก็บในไฟล์ข้อมูลและซิงก์ไปทุกเครื่อง
 
-**2) สร้าง service account และไฟล์คีย์**
+แล้วบน iPhone:
 
-1. เปิด https://console.cloud.google.com/iam-admin/serviceaccounts (โปรเจกต์เดิม) → **+ Create service account**
-2. ตั้งชื่อ เช่น `calendar-sync` → **Create and continue** → ข้ามหน้าสิทธิ์ (ไม่ต้องเลือก role) → **Done**
-3. กดเข้าไปที่ service account ที่สร้าง → แท็บ **Keys** → **Add key → Create new key → JSON → Create** จะได้ไฟล์ `.json` มา 1 ไฟล์
+1. **ตั้งค่า → แอป → ปฏิทิน → บัญชีปฏิทิน** → เพิ่มบัญชี Google (ถ้ายังไม่มี) และเปิด **ปฏิทิน**
+2. ถ้าปฏิทินใหม่ไม่ขึ้นบน iPhone: บนคอมเปิด https://calendar.google.com/calendar/syncselect ติ๊กปฏิทินของแอปให้ครบ แล้วกด **Save**
+3. ให้ดึงข้อมูลบ่อยขึ้น: **ตั้งค่า → แอป → ปฏิทิน → บัญชีปฏิทิน → ดึงข้อมูลใหม่** → Google = **ดึงข้อมูล**, **ทุก 15 นาที**
+4. เพิ่มวิดเจ็ต: กดค้างที่หน้าจอโฮม → **แก้ไข → เพิ่มวิดเจ็ต → ปฏิทิน**
 
-> คีย์นี้เข้าถึงได้แค่ปฏิทินที่ service account สร้างเอง (เข้า Gmail หรือปฏิทินอื่นของคุณไม่ได้) แต่ก็ห้ามแชร์หรือ commit ไฟล์นี้
-> ใส่ใน GitHub (ขั้นที่ 3) เสร็จแล้วลบไฟล์ทิ้งได้เลย
+> ความปลอดภัย: ลิงก์ Web app เปิดให้ "Anyone" เรียกได้ แต่สคริปต์จะทำงานเฉพาะคำขอที่มีรหัสจับคู่ที่แอปสร้างตอนเชื่อมต่อ
+> (เก็บในไฟล์ข้อมูลใน private repo) และแก้ได้เฉพาะปฏิทินที่สคริปต์สร้างเอง
 
-**3) ใส่ค่าใน GitHub** — repo `Calendar_dashboard` → **Settings → Secrets and variables → Actions**
+### อัปเดตสคริปต์
 
-| แท็บ | Name | ค่า |
-|---|---|---|
-| Secrets | `GCAL_SERVICE_ACCOUNT` | เปิดไฟล์ `.json` จากขั้นที่ 2 ด้วย Notepad แล้วคัดลอก**ทั้งไฟล์**มาวาง |
-| Variables | `GCAL_SHARE_WITH` | อีเมล Gmail ที่จะให้ปฏิทินไปขึ้น (ใส่หลายอีเมลคั่นด้วย `,` ได้) |
-
-**4) ส่งรอบแรก** — แท็บ **Actions → Sync to Google Calendar → Run workflow**
-รอสักครู่จนขึ้นเครื่องหมายถูกสีเขียว (กดเข้าไปดู log จะเห็นแค่ตัวเลข เช่น `event: เพิ่ม 25, ...`)
-
-**5) รับปฏิทินเข้า Google Calendar** — จะมีอีเมลแจ้งว่ามีคนแชร์ปฏิทินให้ (1 ฉบับต่อ 1 ประเภท ถ้าไม่เจอให้ดูในสแปม)
-กด **Add this calendar** ในทุกฉบับ
-
-**6) ตั้งสี** — ในแอป: **ตั้งค่า → Google Calendar** จะมีรหัสสีของแต่ละประเภท (แตะเพื่อคัดลอก)
-ใน Google Calendar บนคอม: กด ⋮ ข้างชื่อปฏิทินทางซ้าย → ปุ่ม **+** (สีที่กำหนดเอง) → วางรหัสสี
-
-**7) ให้ขึ้นบน iPhone**
-
-1. iPhone: **ตั้งค่า → แอป → ปฏิทิน → บัญชีปฏิทิน** → เพิ่มบัญชี Google (ถ้ายังไม่มี) และเปิด **ปฏิทิน**
-2. บนคอม เปิด https://calendar.google.com/calendar/syncselect ติ๊กปฏิทินใหม่ทุกอัน แล้วกด **Save** (ถ้าไม่ติ๊ก จะไม่ขึ้นบน iPhone)
-3. iPhone: แอป **ปฏิทิน** → **ปฏิทิน** (ด้านล่าง) → ติ๊กปฏิทินใหม่ แล้วปัดลงเพื่อรีเฟรช
-4. ให้ดึงข้อมูลบ่อยขึ้น: **ตั้งค่า → แอป → ปฏิทิน → บัญชีปฏิทิน → ดึงข้อมูลใหม่** → Google = **ดึงข้อมูล** และเลือก **ทุก 15 นาที**
-5. เพิ่มวิดเจ็ต: กดค้างที่หน้าจอโฮม → **แก้ไข → เพิ่มวิดเจ็ต → ปฏิทิน**
-
-**8) (แนะนำ) ให้แอปสั่งส่งได้ทันที** — ถ้าไม่ทำขั้นนี้ GitHub จะส่งให้ทุก 15 นาทีแทน
-
-1. เปิด https://github.com/settings/personal-access-tokens/new (Fine-grained token) ตั้งชื่อ เช่น `calendar-actions`
-2. **Repository access → Only select repositories →** เลือก **Calendar_dashboard** อย่างเดียว
-3. **Permissions → Repository permissions → Actions → Read and write** แล้วกด **Generate token**
-4. ใส่เป็น secret ชื่อ `CAL_ACTIONS_TOKEN` ใน repo `Calendar_dashboard` (ที่เดียวกับขั้นที่ 3)
-5. Deploy ใหม่: **Actions → Deploy to GitHub Pages → Run workflow**
-6. ทุกเครื่องที่ใช้แอป: **ตั้งค่า → ออกจากระบบ** แล้วล็อกอินใหม่ 1 ครั้ง
+ถ้าแอปขึ้นว่า **มีโค้ดสคริปต์เวอร์ชันใหม่**: คัดลอกโค้ดใหม่ไปวางทับใน Apps Script → Save →
+**Deploy → Manage deployments** → ✏️ → Version: **New version** → **Deploy** (ลิงก์เดิมใช้ต่อได้ ไม่ต้องเชื่อมต่อใหม่)
 
 ### ถ้ามีปัญหา
 
-- **ดูสถานะ**: ในแอป **ตั้งค่า → Google Calendar** จะบอกเวลาที่ส่งล่าสุด กดที่ข้อความเพื่อเปิด log ได้
-- **ส่งไม่สำเร็จ / ล็อกอิน Google ไม่สำเร็จ**: ตรวจว่า `GCAL_SERVICE_ACCOUNT` เป็น JSON ทั้งไฟล์ และกด Enable Calendar API ในโปรเจกต์เดียวกับ service account แล้ว
-- **ปฏิทินไม่ขึ้นบน iPhone**: ทำขั้นที่ 7.2 (syncselect) ให้ครบ แล้วเปิดแอปปฏิทินบน iPhone เพื่อให้ดึงข้อมูลใหม่
-- **ไม่ได้อีเมลชวนเพิ่มปฏิทิน**: ตรวจตัวแปร `GCAL_SHARE_WITH` แล้วรัน workflow ใหม่ (ระบบจะแชร์ให้เฉพาะอีเมลที่ยังไม่ได้แชร์)
+- **ดูสถานะ**: **ตั้งค่า → Google Calendar** บอกเวลาที่ส่งล่าสุดและจำนวนที่เพิ่ม/แก้/ลบ กด **ส่งทั้งหมด** เพื่อส่งใหม่ได้
+- **ติดต่อสคริปต์ไม่ได้**: ตรวจว่าใช้ลิงก์ที่ลงท้าย `/exec` (ไม่ใช่ `/dev`) และตั้ง Who has access เป็น **Anyone**
+- **ยังไม่ได้เพิ่ม Google Calendar API**: ทำขั้นที่ 3 แล้ว Deploy เวอร์ชันใหม่ (Manage deployments → New version)
+- **สคริปต์จับคู่กับแอปไว้แล้ว / รหัสไม่ตรง**: ใน Apps Script เลือกฟังก์ชัน **resetPairing** → Run แล้วกดเชื่อมต่อในแอปใหม่
 - iPhone ดึงข้อมูลจาก Google ประมาณทุก 15 นาที วิดเจ็ตจึงอาจช้ากว่าแอปเล็กน้อย
-- repo นี้เป็น public **log ของ Actions ทุกคนเปิดดูได้** สคริปต์จึงพิมพ์แค่จำนวน ไม่มีชื่องานหรือรายละเอียด
 
 ---
 
@@ -149,7 +126,7 @@ GitHub Actions (`.github/workflows/gcal-sync.yml`) อ่านไฟล์ง�
 ```bash
 npm install
 npm run dev
-npm test      # เทสต์ส่วนแปลงงานเป็น event ของ Google Calendar
+npm test      # เทสต์สคริปต์ Google Calendar (gas/) กับ Google Calendar จำลอง
 ```
 
 ## โครงสร้างโค้ด
@@ -162,7 +139,7 @@ src/
   lib/local.js            เก็บข้อมูลในเบราว์เซอร์ (ใช้เมื่อยังไม่เชื่อม GitHub)
   lib/dates.js            จัดการวันที่ภาษาไทย / พ.ศ.
   lib/tasks.js            เรียงและจัดกลุ่มงาน
-  lib/gcal.js             สั่ง GitHub Actions ส่งงานไป Google Calendar หลังแก้งาน
+  lib/gcal.js             ส่งงานไปสคริปต์ Google Calendar หลังแก้งาน
   lib/dnd.js              ลากงานไปวาง
   components/
     Login.jsx             หน้า login (ถอดรหัส vault.json)
@@ -173,12 +150,13 @@ src/
     DayPanel.jsx          แผงงานของวันที่เลือก + งานเลยกำหนด
     TaskDialog.jsx        ฟอร์มเพิ่ม/แก้ไขงาน
     SettingsDialog.jsx    ตั้งค่า, หมวดหมู่, สำรองข้อมูล
-    GcalSection.jsx       ตั้งค่า → Google Calendar (สถานะ, ส่งทันที, รหัสสี)
-.github/workflows/deploy.yml     build + สร้าง vault.json แล้ว deploy ขึ้น GitHub Pages
-.github/workflows/gcal-sync.yml  ส่งงานไป Google Calendar (สั่งจากแอป + ทุก 15 นาที)
-scripts/make-vault.mjs           เข้ารหัส token ด้วย username/password
-scripts/gcal-sync.mjs            คุยกับ Google Calendar API ด้วย service account
-scripts/gcal-lib.mjs             แปลงงานเป็น event + คำนวณสิ่งที่ต้องสร้าง/แก้/ลบ (มีเทสต์)
+    GcalSection.jsx       ตั้งค่า → Google Calendar (ขั้นตอนติดตั้ง, เชื่อมต่อ, สถานะ)
+gas/                      Google Apps Script ที่ส่งงานเข้า Google Calendar
+  main.js                 รับข้อมูลจากแอป (doPost) แล้วสร้าง/แก้/ลบปฏิทินและ event
+  lib.mjs                 แปลงงานเป็น event + คำนวณสิ่งที่ต้องเปลี่ยน (มีเทสต์)
+.github/workflows/deploy.yml  build + สร้าง vault.json แล้ว deploy ขึ้น GitHub Pages
+scripts/make-vault.mjs        เข้ารหัส token ด้วย username/password
+scripts/build-gas.mjs         รวม gas/ เป็นไฟล์เดียว → public/google-apps-script.js (ตอน dev/build)
 ```
 
 ## ไอเดียทำต่อ

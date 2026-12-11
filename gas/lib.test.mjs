@@ -2,8 +2,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  OTHER_KEY, taskToEvent, calKeyFor, buildDesired, sameEvent, planEvents, planCalendars, catKeyFromDescription, calDescription, tooManyDeletes,
-} from './gcal-lib.mjs'
+  OTHER_KEY, taskToEvent, calKeyFor, buildDesired, sameEvent, planEvents, planCalendars, catKeyFromDescription, calDescription, tooManyDeletes, textColorFor,
+} from './lib.mjs'
 
 const cats = [
   { id: 'work', name: 'งาน', color: '#3b6fe0' },
@@ -157,4 +157,22 @@ test('planCalendars: ปฏิทินซ้ำของประเภทเ�
   const p = planCalendars([{ key: 'work', name: 'งาน' }], [{ key: 'work', id: 'c1', summary: 'งาน' }, { key: 'work', id: 'c9', summary: 'งาน' }])
   assert.equal(p.byKey.work, 'c1')
   assert.deepEqual(p.remove.map((c) => c.id), ['c9'])
+})
+
+test('planCalendars: สีปฏิทินไม่ตรงกับสีประเภท → ตั้งสีใหม่ (ไม่สนตัวพิมพ์เล็ก/ใหญ่)', () => {
+  const desired = [{ key: 'work', name: 'งาน', color: '#3b6fe0' }, { key: 'meeting', name: 'ประชุม', color: '#e0782f' }]
+  const existing = [{ key: 'work', id: 'c1', summary: 'งาน', color: '#3B6FE0' }, { key: 'meeting', id: 'c2', summary: 'ประชุม', color: '#9fe1e7' }]
+  const p = planCalendars(desired, existing)
+  assert.deepEqual(p.recolor, [{ id: 'c2', key: 'meeting', color: '#e0782f' }])
+})
+
+test('planCalendars: ปฏิทินที่สร้างใหม่ต้องได้สีด้วย / สีผิดรูปแบบไม่ตั้ง', () => {
+  const p = planCalendars([{ key: 'work', name: 'งาน', color: '#3b6fe0' }, { key: 'x', name: 'X', color: 'red' }], [{ key: 'x', id: 'c9', summary: 'X', color: '#000000' }])
+  assert.deepEqual(p.create, [{ key: 'work', name: 'งาน', color: '#3b6fe0' }])
+  assert.deepEqual(p.recolor, [])
+})
+
+test('textColorFor: พื้นเข้มใช้ตัวอักษรขาว พื้นอ่อนใช้ดำ', () => {
+  assert.equal(textColorFor('#3b6fe0'), '#ffffff')
+  assert.equal(textColorFor('#f5e663'), '#000000')
 })
