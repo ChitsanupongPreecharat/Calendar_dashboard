@@ -9,12 +9,14 @@
 //   CAL_PASS        รหัสผ่านสำหรับ login
 //   CAL_DATA_TOKEN  fine-grained token ที่มีสิทธิ์ Contents: Read and write กับ repo ข้อมูล
 // (ไม่บังคับ) CAL_DATA_REPO  เช่น name/Calendar_data  ค่าเริ่มต้นคือ <owner>/Calendar_data
+// (ไม่บังคับ) CAL_ACTIONS_TOKEN  fine-grained token เฉพาะ repo นี้ สิทธิ์ Actions: Read and write
+//             ให้แอปสั่งส่งงานไป Google Calendar ได้ทันที (ถ้าไม่มี GitHub จะส่งเองทุก 15 นาที)
 
 import { webcrypto as crypto } from 'node:crypto'
 import { writeFileSync } from 'node:fs'
 
 const out = process.argv[2] || 'dist/vault.json'
-const { CAL_USER, CAL_PASS, CAL_DATA_TOKEN, CAL_DATA_REPO, CAL_DATA_BRANCH, GITHUB_REPOSITORY_OWNER } = process.env
+const { CAL_USER, CAL_PASS, CAL_DATA_TOKEN, CAL_DATA_REPO, CAL_DATA_BRANCH, CAL_ACTIONS_TOKEN, GITHUB_REPOSITORY, GITHUB_REPOSITORY_OWNER } = process.env
 
 if (!CAL_USER || !CAL_PASS || !CAL_DATA_TOKEN) {
   console.log('ข้าม: ยังไม่ได้ตั้ง secrets CAL_USER / CAL_PASS / CAL_DATA_TOKEN — เว็บจะใช้ระบบ login ไม่ได้')
@@ -29,6 +31,9 @@ const payload = JSON.stringify({
   repo,
   branch: CAL_DATA_BRANCH || 'main',
   path: 'calendar-data.json',
+  // repo ของเว็บนี้ + token สำหรับสั่ง workflow ส่งงานไป Google Calendar
+  appRepo: GITHUB_REPOSITORY || undefined,
+  actionsToken: CAL_ACTIONS_TOKEN?.trim() || undefined,
 })
 
 const ITER = 600_000
@@ -47,4 +52,4 @@ const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k
 const b64 = (u) => Buffer.from(u).toString('base64')
 
 writeFileSync(out, JSON.stringify({ v: 1, kdf: 'PBKDF2-SHA256', iter: ITER, salt: b64(salt), iv: b64(iv), ct: b64(ct) }))
-console.log(`สร้าง ${out} แล้ว (repo ข้อมูล: ${owner}/${repo})`)
+console.log(`สร้าง ${out} แล้ว (repo ข้อมูล: ${owner}/${repo}${CAL_ACTIONS_TOKEN ? ', มี token สั่งซิงก์ Google' : ''})`)

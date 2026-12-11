@@ -16,4 +16,5 @@ export const IconSettings = () => (
 )
 export const IconBell = () => <svg {...base}><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z" /><path d="M10 20.5a2 2 0 0 0 4 0" /></svg>
 export const IconCloud = () => <svg {...base}><path d="M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 9.5 4.3 4.3 0 0 0 7 18z" /></svg>
+export const IconCalendar = () => <svg {...base}><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M9 3v4M15 3v4" /></svg>
 export const IconDevice = () => <svg {...base}><rect x="4" y="4" width="16" height="12" rx="2" /><path d="M9 20h6M12 16v4" /></svg>

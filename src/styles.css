@@ -357,6 +357,17 @@ dialog[open] { animation: pop .16s ease-out; }
 .storage-box.ok svg { color: var(--green); }
 .storage-box.warn { background: color-mix(in srgb, var(--amber) 8%, transparent); }
 .storage-box.warn svg { color: var(--amber); }
+.storage-box.gcal svg { color: var(--accent); }
+.storage-box.gcal.ok svg { color: var(--green); }
+.storage-box.gcal.err { background: var(--red-soft); }
+.storage-box.gcal.err svg, .storage-box.gcal.err a { color: var(--red); }
+.storage-box.gcal.warn { background: color-mix(in srgb, var(--amber) 8%, transparent); }
+.storage-box.gcal.warn svg { color: var(--amber); }
+.gcal-colors { list-style: none; margin: 0 0 6px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px 14px; }
+.gcal-colors li { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.gcal-colors i { flex: none; width: 14px; height: 14px; border-radius: 50%; }
+.gcal-colors span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.btn.mono { font: 600 13px ui-monospace, 'SFMono-Regular', Consolas, monospace; }
 .cat-editor { display: flex; flex-direction: column; gap: 6px; }
 .cat-row { display: flex; gap: 8px; align-items: center; }
 .cat-row input[type='color'] { width: 38px; height: 34px; padding: 2px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }

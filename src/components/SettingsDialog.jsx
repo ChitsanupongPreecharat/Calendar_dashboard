@@ -3,6 +3,7 @@ import Modal from './Modal'
 import { IconClose, IconCloud, IconDevice } from './Icons'
 import { newId } from '../lib/local'
 import { fileUrl, historyUrl } from '../lib/github'
+import GcalSection from './GcalSection'
 
 import { PALETTE } from './CategoryBar'
 
@@ -112,6 +113,13 @@ export default function SettingsDialog({ open, onClose, store, sync, onLogout, p
           </div>
         )}
       </section>
+
+      {gh && (
+        <section className="set-sec">
+          <h3>Google Calendar (วิดเจ็ต iPhone)</h3>
+          <GcalSection cfg={gh} cats={cats} notify={notify} />
+        </section>
+      )}
 
       <section className="set-sec">
         <h3>การแสดงผล</h3>

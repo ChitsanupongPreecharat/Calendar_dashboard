@@ -6,6 +6,7 @@
 // - ออฟไลน์ก็ใช้ได้ พอกลับมาออนไลน์จะซิงก์ให้เอง
 
 import { DEFAULT_CATS, newId } from './local'
+import { createGcalTrigger } from './gcal'
 
 const API = 'https://api.github.com'
 const CFG_KEY = 'calendar-dashboard:github'
@@ -181,6 +182,7 @@ export function seedCache(cfg, local) {
 // ---------- store ----------
 export function createGithubStore(cfg) {
   const cacheKey = `${cfg.owner}/${cfg.repo}@${cfg.branch}:${cfg.path}`
+  const gcal = createGcalTrigger(cfg) // ส่งต่อไป Google Calendar หลังข้อมูลขึ้น GitHub
   const base = `/repos/${cfg.owner}/${cfg.repo}/contents/${encPath(cfg.path)}`
 
   let doc = EMPTY_DOC()
@@ -253,6 +255,7 @@ export function createGithubStore(cfg) {
           ...(sha ? { sha } : {}),
         }),
       })
+      gcal.kick()
     }
     // ระหว่างรอ API อาจมีการแก้ไขเพิ่ม → รวมกับของล่าสุดอีกที
     const before = doc
@@ -309,6 +312,7 @@ export function createGithubStore(cfg) {
   return {
     mode: 'github',
     cfg,
+    gcal,
     getStatus: () => status,
     syncNow: () => sync(),
 
@@ -358,6 +362,7 @@ export function createGithubStore(cfg) {
       cbs = callbacks
       cbs.onStatus?.(status)
       sync()
+      gcal.resume()
       // ดึงข้อมูลใหม่: ทุก 5 วินาทีขณะเปิดหน้าอยู่ (ถ้าเพิ่ง error ให้เว้น 1 นาที กันโดน rate limit)
       const poll = setInterval(() => {
         if (document.visibilityState !== 'visible') return
@@ -367,10 +372,13 @@ export function createGithubStore(cfg) {
       // กลับมาที่แอป (สลับแอปบน iPad, เปิดฝาโน้ตบุ๊ก, กลับมาที่แท็บ) → ดึงทันที
       const onVis = () => {
         if (document.visibilityState === 'visible') sync()
-        else if (dirty) sync() // กำลังสลับแอป/ปิดจอ ส่งที่ค้างก่อน
+        else {
+          if (dirty) sync() // กำลังสลับแอป/ปิดจอ ส่งที่ค้างก่อน
+          gcal.flush()
+        }
       }
       const onFocus = () => sync()
-      const onOnline = () => sync()
+      const onOnline = () => { sync(); gcal.resume() }
       const onStorage = (e) => {
         if (e.key !== CACHE_KEY) return
         try {
