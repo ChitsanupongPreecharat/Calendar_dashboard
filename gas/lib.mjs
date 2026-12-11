@@ -1,6 +1,7 @@
 // แปลงงานในแอปเป็น event ของ Google Calendar และคำนวณว่าต้องสร้าง/แก้/ย้าย/ลบอะไร
 // ไม่มีการเรียก API ในไฟล์นี้ — ส่วนที่คุยกับ Google อยู่ใน gas/main.js
 // ไฟล์นี้ถูกรวมเข้าไปใน Google Apps Script (scripts/build-gas.mjs) จึงห้าม import อะไรเพิ่ม
+// และเขียนแบบ ES2017 เท่านั้น: Apps Script ไม่รับ ?. ?? 60_000 {...obj} (เทสต์ใน main.test.mjs ตรวจให้)
 
 export const TZ = 'Asia/Bangkok'
 const TZ_OFFSET = '+07:00' // ประเทศไทยไม่มีเวลาออมแสง
@@ -25,7 +26,7 @@ const validTime = (s) => typeof s === 'string' && TIME_RE.test(s)
 function shift(date, time, minutes) {
   const [y, m, d] = date.split('-').map(Number)
   const [h, mi] = time.split(':').map(Number)
-  const t = new Date(Date.UTC(y, m - 1, d, h, mi) + minutes * 60_000)
+  const t = new Date(Date.UTC(y, m - 1, d, h, mi) + minutes * 60000)
   return {
     date: `${t.getUTCFullYear()}-${pad(t.getUTCMonth() + 1)}-${pad(t.getUTCDate())}`,
     time: `${pad(t.getUTCHours())}:${pad(t.getUTCMinutes())}`,
@@ -48,21 +49,20 @@ export function taskToEvent(t) {
     extendedProperties: { private: { cdTask: String(t.id) } },
   }
   if (!validTime(t.time)) {
-    return { ...base, start: { date: t.date }, end: { date: shift(t.date, '00:00', 24 * 60).date } }
+    return Object.assign(base, { start: { date: t.date }, end: { date: shift(t.date, '00:00', 24 * 60).date } })
   }
   const end = validTime(t.end) && t.end > t.time ? { date: t.date, time: t.end } : shift(t.date, t.time, DEFAULT_MINUTES)
-  return {
-    ...base,
+  return Object.assign(base, {
     start: { dateTime: `${t.date}T${t.time}:00`, timeZone: TZ },
     end: { dateTime: `${end.date}T${end.time}:00`, timeZone: TZ },
-  }
+  })
 }
 
 export const calKeyFor = (t, cats) => (cats.some((c) => c.id === t.category) ? t.category : OTHER_KEY)
 
 // ข้อมูลทั้งไฟล์ → ปฏิทินที่ควรมี + event ที่ควรมี
 export function buildDesired(doc) {
-  if (!Array.isArray(doc?.cats) || doc.cats.length === 0) throw new Error('ไฟล์ข้อมูลไม่มีรายการประเภท — หยุดไว้ก่อนเพื่อไม่ให้ลบปฏิทินทิ้ง')
+  if (!doc || !Array.isArray(doc.cats) || doc.cats.length === 0) throw new Error('ไฟล์ข้อมูลไม่มีรายการประเภท — หยุดไว้ก่อนเพื่อไม่ให้ลบปฏิทินทิ้ง')
   if (!Array.isArray(doc.tasks)) throw new Error('ไฟล์ข้อมูลไม่มี tasks')
   const cats = doc.cats.filter((c) => c && c.id)
   const events = []
@@ -77,7 +77,7 @@ export function buildDesired(doc) {
 
 // ---------- เทียบกับของที่อยู่ใน Google ----------
 const toEpoch = (dt) => Date.parse(/(Z|[+-]\d{2}:\d{2})$/.test(dt) ? dt : dt + TZ_OFFSET)
-const when = (x) => (x?.date ? `D:${x.date}` : x?.dateTime ? `T:${toEpoch(x.dateTime)}` : '-')
+const when = (x) => (x && x.date ? `D:${x.date}` : x && x.dateTime ? `T:${toEpoch(x.dateTime)}` : '-')
 
 export const sameEvent = (g, body) =>
   (g.summary || '') === body.summary &&
@@ -85,7 +85,7 @@ export const sameEvent = (g, body) =>
   when(g.start) === when(body.start) &&
   when(g.end) === when(body.end)
 
-const taskIdOf = (e) => e.extendedProperties?.private?.cdTask
+const taskIdOf = (e) => (e.extendedProperties && e.extendedProperties.private ? e.extendedProperties.private.cdTask : undefined)
 
 // desired: [{ taskId, calKey, body }]
 // existing: [{ calKey, id, summary, description, start, end, extendedProperties }]

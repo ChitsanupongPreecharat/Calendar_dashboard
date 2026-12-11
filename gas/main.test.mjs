@@ -2,6 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import vm from 'node:vm'
+import { parse } from 'acorn'
 import { buildGas } from '../scripts/build-gas.mjs'
 
 // Calendar advanced service จำลอง: เก็บปฏิทิน/รายการปฏิทิน/event ไว้ใน Map
@@ -119,4 +120,8 @@ test('ข้อมูลว่างแต่ใน Google มีงานเย
 test('JSON เสีย → ตอบ error ไม่พัง', () => {
   const g = fakeGoogle()
   assert.equal(g.ctx.doPost({ postData: { contents: '{oops' } }).body.code, 'bad-request')
+})
+
+test('โค้ดที่รวมแล้วเป็น ES2017 (Apps Script ไม่รับ ?. ?? 60_000 {...obj})', () => {
+  assert.doesNotThrow(() => parse(buildGas().code, { ecmaVersion: 2017 }))
 })
