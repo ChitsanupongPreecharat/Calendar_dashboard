@@ -311,6 +311,9 @@ dialog {
   box-shadow: var(--shadow-lg);
 }
 dialog.wide { width: min(680px, calc(100vw - 24px)); }
+/* เลื่อนในไดอะล็อกแล้วไม่ไหลไปเลื่อนหน้าข้างหลัง และหน้าข้างหลังเลื่อนไม่ได้ระหว่างเปิดไดอะล็อก */
+dialog { overscroll-behavior: contain; }
+html:has(dialog[open]) { overflow: hidden; }
 dialog::backdrop { background: rgb(15 18 30 / 45%); backdrop-filter: blur(2px); }
 dialog[open] { animation: pop .16s ease-out; }
 @keyframes pop { from { opacity: 0; transform: translateY(8px) scale(.98); } }
