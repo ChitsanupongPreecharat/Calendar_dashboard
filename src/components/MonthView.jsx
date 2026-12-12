@@ -40,7 +40,7 @@ function DayCell({ date, inMonth, isToday, isSelected, tasks, catOf, onSelect, o
         {tasks.slice(0, MAX_CHIPS).map((t) => (
           <div
             key={t.id}
-            className={`chip${t.done && !isNote(t) ? ' done' : ''}${t.priority === 'high' ? ' high' : ''}${isNote(t) ? ' is-note' : ''}`}
+            className={`chip${t.done && !isNote(t) ? ' done' : ''}${t.priority === 'high' ? ' high' : ''}${isNote(t) ? ' is-note' : ''}${t.time ? ' timed' : ''}`}
             style={{ '--c': catOf(t.category)?.color }}
             draggable
             onDragStart={(e) => setDragTask(e, t.id)}

@@ -15,7 +15,7 @@ import Setup from './components/Setup'
 import Login from './components/Login'
 import Toast from './components/Toast'
 import CategoryBar from './components/CategoryBar'
-import { IconLeft, IconRight, IconPlus, IconSearch, IconSettings } from './components/Icons'
+import { IconLeft, IconRight, IconPlus, IconSearch, IconSettings, IconCalendar, IconWeek, IconList } from './components/Icons'
 
 // ---------- การตั้งค่าส่วนตัวของเครื่องนี้ ----------
 const PREFS_KEY = 'calendar-dashboard:prefs'
@@ -127,7 +127,7 @@ function Planner({ store, onLogout }) {
     const apply = () => {
       const dark = prefs.theme === 'dark' || (prefs.theme === 'auto' && mq.matches)
       document.documentElement.dataset.theme = dark ? 'dark' : 'light'
-      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#000000' : '#ffffff')
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#000000' : '#f2f2f7')
     }
     apply()
     mq.addEventListener('change', apply)
@@ -283,7 +283,7 @@ function Planner({ store, onLogout }) {
       else if (k === '3') setView('list')
       else if (k === 'arrowleft') step(-1)
       else if (k === 'arrowright') step(1)
-      else if (k === '/') { e.preventDefault(); searchRef.current?.focus() }
+      else if (k === '/') { e.preventDefault(); setSearchOpen(true); setTimeout(() => searchRef.current?.focus(), 0) }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -299,71 +299,85 @@ function Planner({ store, onLogout }) {
     onSelect: selectDate, onOpen: openTask, onNew: openNew, onToggle: toggleDone, onMove: moveTask,
   }
 
+  const toggleSearch = () => {
+    setSearchOpen((v) => !v)
+    setTimeout(() => searchRef.current?.focus(), 0)
+  }
+  const viewTabs = [['month', 'เดือน', IconCalendar], ['week', 'สัปดาห์', IconWeek], ['list', 'รายการ', IconList]]
+
   return (
     <div className={`app view-${view}`}>
-      <header className="topbar">
-        <div className="brand">
-          <img src="icons/icon.svg" alt="" width="30" height="30" />
-          <span>ปฏิทินงาน</span>
+      <aside className="sidebar glass" aria-label="แถบข้าง">
+        <DayPanel
+          date={selected}
+          tasks={dayTasks}
+          allTasks={filtered}
+          catOf={catOf}
+          cats={cats}
+          catFilter={catFilter}
+          onCreate={createTask}
+          onOpen={openTask}
+          onToggle={toggleDone}
+          onMove={moveTask}
+          onPickDate={selectDate}
+        />
+        <section className="side-sec" aria-label="ประเภท">
+          <h2 className="side-label">ประเภท</h2>
+          <CategoryBar cats={cats} tasks={tasks} filter={catFilter} setFilter={setCatFilter} onSaveCats={saveCats} />
+          {view !== 'list' && (
+            <label className="switch-row">
+              <span>ซ่อนงานที่เสร็จ</span>
+              <input type="checkbox" role="switch" className="switch" checked={prefs.hideDone} onChange={(e) => setPrefs({ hideDone: e.target.checked })} />
+            </label>
+          )}
+        </section>
+        <div className="stats">
+          <SyncBadge store={store} sync={sync} onClick={() => (store.mode === 'github' ? store.syncNow() : setSettingsOpen(true))} />
+          <span className="stat">ค้าง <b>{openCount}</b></span>
+          {overdueCount > 0 && <span className="stat red">เลยกำหนด <b>{overdueCount}</b></span>}
         </div>
+      </aside>
 
-        <div className="nav">
+      <div className="content">
+        <header className="topbar">
           {view !== 'list' && (
             <>
-              <button type="button" className="icon-btn" onClick={() => step(-1)} aria-label="ก่อนหน้า" title="ก่อนหน้า (←)"><IconLeft /></button>
-              <button type="button" className="btn ghost" onClick={goToday} title="ไปวันนี้ (T)">วันนี้</button>
-              <button type="button" className="icon-btn" onClick={() => step(1)} aria-label="ถัดไป" title="ถัดไป (→)"><IconRight /></button>
+              <div className="capsule glass nav-cap">
+                <button type="button" className="cap-btn" onClick={() => step(-1)} aria-label="ก่อนหน้า" title="ก่อนหน้า (←)"><IconLeft /></button>
+                <button type="button" className="cap-btn" onClick={() => step(1)} aria-label="ถัดไป" title="ถัดไป (→)"><IconRight /></button>
+              </div>
+              <button type="button" className="capsule glass today-btn" onClick={goToday} title="ไปวันนี้ (T)">วันนี้</button>
             </>
           )}
-          <h1 aria-label={titleShort ? title : undefined}>
-            {titleShort ? <><span className="t-full">{title}</span><span className="t-short" aria-hidden="true">{titleShort}</span></> : title}
-          </h1>
-        </div>
+          <div className="views capsule glass" role="tablist" aria-label="มุมมอง">
+            {viewTabs.map(([v, l], i) => (
+              <button key={v} type="button" role="tab" aria-selected={view === v} onClick={() => setView(v)} title={`${l} (${i + 1})`}>{l}</button>
+            ))}
+          </div>
+          <div className="capsule glass tools">
+            <button type="button" className={`cap-btn${searchOpen || q ? ' active' : ''}`} onClick={toggleSearch} aria-label="ค้นหา" aria-expanded={searchOpen || !!q} title="ค้นหา (/)">
+              <IconSearch />
+            </button>
+            <button type="button" className="cap-btn hide-mobile" onClick={() => setSettingsOpen(true)} aria-label="ตั้งค่า" title="ตั้งค่า">
+              <IconSettings />
+            </button>
+            <button type="button" className="cap-btn add-btn" onClick={() => openNew()} title="เพิ่มงาน (N)" aria-label="เพิ่มงาน">
+              <IconPlus />
+            </button>
+          </div>
+        </header>
 
-        <div className="views" role="tablist" aria-label="มุมมอง">
-          {[['month', 'เดือน'], ['week', 'สัปดาห์'], ['list', 'รายการ']].map(([v, l], i) => (
-            <button key={v} type="button" role="tab" aria-selected={view === v} onClick={() => setView(v)} title={`${l} (${i + 1})`}>{l}</button>
-          ))}
-        </div>
-
-        <div className="tools">
-          <button
-            type="button"
-            className={`icon-btn mobile-only${searchOpen || q ? ' active' : ''}`}
-            onClick={() => { setSearchOpen((v) => !v); setTimeout(() => searchRef.current?.focus(), 0) }}
-            aria-label="ค้นหา"
-          >
-            <IconSearch />
-          </button>
-          <label className={`search${searchOpen || q ? ' open' : ''}`}>
+        {(searchOpen || q) && (
+          <label className="search glass">
             <IconSearch />
             <input ref={searchRef} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ค้นหางาน" aria-label="ค้นหางาน" />
           </label>
-          <button type="button" className="icon-btn" onClick={() => setSettingsOpen(true)} aria-label="ตั้งค่า" title="ตั้งค่า">
-            <IconSettings />
-          </button>
-          <button type="button" className="btn primary add-btn" onClick={() => openNew()} title="เพิ่มงาน (N)" aria-label="เพิ่มงาน">
-            <IconPlus /><span>เพิ่มงาน</span>
-          </button>
-        </div>
-      </header>
+        )}
 
-      <div className="filterbar">
-        <CategoryBar cats={cats} tasks={tasks} filter={catFilter} setFilter={setCatFilter} onSaveCats={saveCats} />
-        <div className="stats">
-          {view !== 'list' && (
-            <label className="toggle">
-              <input type="checkbox" checked={prefs.hideDone} onChange={(e) => setPrefs({ hideDone: e.target.checked })} />
-              <span>ซ่อนงานที่เสร็จ</span>
-            </label>
-          )}
-          <span className="stat">ค้าง <b>{openCount}</b></span>
-          {overdueCount > 0 && <span className="stat red">เลยกำหนด <b>{overdueCount}</b></span>}
-          <SyncBadge store={store} sync={sync} onClick={() => (store.mode === 'github' ? store.syncNow() : setSettingsOpen(true))} />
-        </div>
-      </div>
+        <h1 className="page-title" aria-label={titleShort ? title : undefined}>
+          {titleShort ? <><span className="t-full">{title}</span><span className="t-short" aria-hidden="true">{titleShort}</span></> : title}
+        </h1>
 
-      <div className="layout">
         <main className="main">
           {loading ? (
             <div className="loading">กำลังโหลดงาน…</div>
@@ -375,25 +389,14 @@ function Planner({ store, onLogout }) {
             <ListView tasks={filtered} catOf={catOf} cats={cats} catFilter={catFilter} onCreate={createTask} onOpen={openTask} onToggle={toggleDone} />
           )}
         </main>
-
-        {view === 'month' && (
-          <aside className="side" aria-label="งานของวันที่เลือก">
-            <DayPanel
-              date={selected}
-              tasks={dayTasks}
-              allTasks={filtered}
-              catOf={catOf}
-              cats={cats}
-              catFilter={catFilter}
-              onCreate={createTask}
-              onOpen={openTask}
-              onToggle={toggleDone}
-              onMove={moveTask}
-              onPickDate={selectDate}
-            />
-          </aside>
-        )}
       </div>
+
+      <nav className="tabbar glass" aria-label="เมนูหลัก">
+        {viewTabs.map(([v, l, Icon]) => (
+          <button key={v} type="button" aria-current={view === v ? 'page' : undefined} onClick={() => setView(v)}><Icon />{l}</button>
+        ))}
+        <button type="button" onClick={() => setSettingsOpen(true)}><IconSettings />ตั้งค่า</button>
+      </nav>
 
       <TaskDialog
         editing={editing}

@@ -1,4 +1,4 @@
-import { fmtLong, fmtRelative, todayStr } from '../lib/dates'
+import { TH_DAYS, TH_MONTHS, be, fmtRelative, parseYmd, todayStr } from '../lib/dates'
 import { isOverdue, isTodo, sortTasks } from '../lib/tasks'
 import { useDropTarget } from '../lib/dnd'
 import TaskRow from './TaskRow'
@@ -13,24 +13,27 @@ export default function DayPanel({ date, tasks, allTasks, catOf, cats, catFilter
   const rel = fmtRelative(date)
   const isRel = ['วันนี้', 'พรุ่งนี้', 'เมื่อวาน'].includes(rel)
   const overdue = allTasks.filter(isOverdue).sort(sortTasks)
+  const d = parseYmd(date)
 
   return (
     <div className="day-panel">
       <div className={`day-card${over ? ' drop-over' : ''}`} {...dropProps}>
         <div className="day-head">
-          <div>
-            {isRel && <div className="day-rel">{rel}</div>}
-            <h2>{fmtLong(date)}</h2>
+          <div className="day-date">
+            <div className="day-rel">{isRel ? `${rel} วัน${TH_DAYS[d.getDay()]}` : `วัน${TH_DAYS[d.getDay()]}`}</div>
+            <h2><span className="day-num">{d.getDate()}</span><span className="day-month">{TH_MONTHS[d.getMonth()]} {be(d.getFullYear())}</span></h2>
           </div>
-          {date !== todayStr() && (
-            <button type="button" className="btn ghost sm" onClick={() => onPickDate(todayStr())}>กลับวันนี้</button>
-          )}
+          <div className="day-side">
+            {todos.length > 0 && <span className="day-prog">เสร็จ {done} จาก {todos.length}</span>}
+            {date !== todayStr() && (
+              <button type="button" className="btn ghost sm" onClick={() => onPickDate(todayStr())}>กลับวันนี้</button>
+            )}
+          </div>
         </div>
 
         {todos.length > 0 && (
-          <div className="progress" aria-label={`เสร็จ ${done} จาก ${todos.length}`}>
+          <div className="progress" aria-hidden="true">
             <div className="bar"><span style={{ width: pct + '%' }} /></div>
-            <span>เสร็จ {done}/{todos.length}</span>
           </div>
         )}
 
