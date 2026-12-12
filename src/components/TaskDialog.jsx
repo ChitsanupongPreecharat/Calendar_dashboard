@@ -41,7 +41,7 @@ function TaskForm({ initial, isNew, cats, onSave, onDelete, onClose }) {
 
       <label className="field">
         <span>ชื่องาน</span>
-        <input value={f.title} onChange={set('title')} required maxLength={300} placeholder="เช่น ส่งเอกสารงวด 2" autoFocus />
+        <input value={f.title} onChange={set('title')} required maxLength={300} placeholder="เช่น ส่งเอกสารงวด 2" autoFocus={isNew} />
       </label>
 
       <div className="field">

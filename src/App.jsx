@@ -289,6 +289,7 @@ function Planner({ store, onLogout }) {
     return () => window.removeEventListener('keydown', onKey)
   })
 
+  const titleShort = view === 'week' ? fmtWeekTitle(startOfWeek(cursor, prefs.weekStart), { short: true }) : null
   const title = view === 'month' ? fmtMonthTitle(cursor)
     : view === 'week' ? fmtWeekTitle(startOfWeek(cursor, prefs.weekStart))
       : 'รายการงาน'
@@ -314,7 +315,9 @@ function Planner({ store, onLogout }) {
               <button type="button" className="icon-btn" onClick={() => step(1)} aria-label="ถัดไป" title="ถัดไป (→)"><IconRight /></button>
             </>
           )}
-          <h1>{title}</h1>
+          <h1 aria-label={titleShort ? title : undefined}>
+            {titleShort ? <><span className="t-full">{title}</span><span className="t-short" aria-hidden="true">{titleShort}</span></> : title}
+          </h1>
         </div>
 
         <div className="views" role="tablist" aria-label="มุมมอง">

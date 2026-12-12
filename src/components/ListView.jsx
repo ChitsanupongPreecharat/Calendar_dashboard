@@ -34,7 +34,7 @@ export default function ListView({ tasks, catOf, cats, catFilter, onCreate, onOp
 
   return (
     <div className="list-view">
-      <QuickAdd placeholder="เพิ่มงานใหม่… แล้วกด Enter" onAdd={add} cats={cats} preferCat={catFilter}>
+      <QuickAdd placeholder="เพิ่มงานใหม่…" onAdd={add} cats={cats} preferCat={catFilter}>
         <select value={when} onChange={(e) => setWhen(e.target.value)} aria-label="กำหนดวัน">
           <option value="today">วันนี้</option>
           <option value="tomorrow">พรุ่งนี้</option>

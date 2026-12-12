@@ -36,14 +36,15 @@ export const fmtShort = (s) => {
   const d = parseYmd(s)
   return `${d.getDate()} ${TH_MONTHS_SHORT[d.getMonth()]}`
 }
-export const fmtWeekTitle = (start) => {
+// short = ไม่ใส่ปี (ใช้บนจอมือถือ ให้หัวอยู่แถวเดียว)
+export const fmtWeekTitle = (start, { short = false } = {}) => {
   const end = addDays(start, 6)
   const sameMonth = start.getMonth() === end.getMonth()
   const sameYear = start.getFullYear() === end.getFullYear()
   const left = sameMonth
     ? `${start.getDate()}`
-    : `${start.getDate()} ${TH_MONTHS_SHORT[start.getMonth()]}${sameYear ? '' : ' ' + be(start.getFullYear())}`
-  return `${left} – ${end.getDate()} ${TH_MONTHS_SHORT[end.getMonth()]} ${be(end.getFullYear())}`
+    : `${start.getDate()} ${TH_MONTHS_SHORT[start.getMonth()]}${sameYear || short ? '' : ' ' + be(start.getFullYear())}`
+  return `${left} – ${end.getDate()} ${TH_MONTHS_SHORT[end.getMonth()]}${short ? '' : ' ' + be(end.getFullYear())}`
 }
 
 // ข้อความวันที่แบบสัมพัทธ์สำหรับแถวงาน
