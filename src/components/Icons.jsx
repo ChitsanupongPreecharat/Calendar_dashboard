@@ -20,3 +20,4 @@ export const IconCalendar = () => <svg {...base}><rect x="4" y="5" width="16" he
 export const IconDevice = () => <svg {...base}><rect x="4" y="4" width="16" height="12" rx="2" /><path d="M9 20h6M12 16v4" /></svg>
 export const IconWeek = () => <svg {...base}><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M9 4v16M15 4v16" /></svg>
 export const IconList = () => <svg {...base}><path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01" /></svg>
+export const IconEdit = () => <svg {...base}><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z" /><path d="M13.5 6.5l4 4" /></svg>

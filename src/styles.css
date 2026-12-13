@@ -415,6 +415,7 @@ button.stat { border: 0; background: none; padding: 4px 0; font-size: inherit; c
 .cat-chips .chip-add, .cat-chips .chip-edit { color: var(--tint); font-weight: 600; }
 .cat-chips .chip-add svg { width: 16px; height: 16px; }
 .cat-chips .chip-edit.on { color: var(--red); }
+.cat-chips .chip-edit svg { display: none; }
 .cat-chips.editing .chip-wrap > button:first-child { padding-right: 48px; }
 .cat-chips .chip-x {
   position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
@@ -604,11 +605,11 @@ code { font-family: ui-monospace, monospace; font-size: .92em; padding: 1px 5px;
   .sidebar, .content { display: contents; }
   .topbar { order: 1; }
   .search { order: 2; }
-  .page-title { order: 3; margin: 8px 6px 8px; font-size: 30px; }
+  .page-title { order: 3; margin: 14px 6px 12px; font-size: 30px; }
   .side-sec { order: 4; }
   .main { order: 5; overflow: visible; }
-  .day-panel { order: 6; margin-top: 14px; }
-  .stats { order: 7; margin-top: 14px; justify-content: center; }
+  .day-panel { order: 6; margin-top: 24px; }
+  .stats { order: 7; margin-top: 20px; justify-content: center; }
   .view-week .day-panel, .view-list .day-panel { display: none; }
   .views, .hide-mobile { display: none; }
   .nav-cap { order: 2; margin-left: auto; }
@@ -617,25 +618,31 @@ code { font-family: ui-monospace, monospace; font-size: .92em; padding: 1px 5px;
   .t-full { display: none; }
   .t-short { display: inline; }
   .set-sec.keys { display: none; } /* ไม่มีคีย์บอร์ด */
-  /* ประเภท: แคปซูลเลื่อนซ้าย-ขวาแถวเดียว */
+  /* ประเภท: แคปซูลตัดขึ้นบรรทัดใหม่ เห็นครบทุกประเภท ไม่ต้องเลื่อนข้าง ไม่มีปุ่มบังกัน */
   .side-label { display: none; }
-  .side-sec { flex-direction: row; align-items: center; gap: 8px; margin-bottom: 10px; }
-  .cat-chips {
-    flex-direction: row; flex: 1; gap: 8px; overflow-x: auto; scrollbar-width: none;
-    margin: 0 -12px; padding: 2px 12px; background: none; border-radius: 0;
-  }
-  .cat-chips::-webkit-scrollbar { display: none; }
+  .side-sec { margin-bottom: 18px; }
+  .cat-chips { flex-direction: row; flex-wrap: wrap; gap: 8px; background: none; border-radius: 0; overflow: visible; }
+  .cat-chips > * + * { box-shadow: none; }
   .cat-chips > button, .chip-wrap, .chip-wrap > button:first-child { flex: none; width: auto; }
   .cat-chips > button, .chip-wrap > button:first-child {
-    min-height: 36px; padding: 0 14px; border-radius: 18px; font-size: 14px; gap: 7px;
+    min-height: 40px; padding: 0 15px; border-radius: 20px; font-size: 14px; gap: 7px;
     background: var(--glass); border: 1px solid var(--glass-border); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
   }
-  .cat-chips > * + * { box-shadow: none; }
-  .cat-chips .chip-add::after { content: none; }
   .cat-chips button i { width: 9px; height: 9px; }
-  .cat-chips button.on { background: var(--tint); color: var(--on-tint); border-color: var(--tint); }
+  .cat-chips button.on { background: var(--tint); color: var(--on-tint); border-color: var(--tint); font-weight: 600; }
   .cat-chips button.on::after { content: none; }
-  .cat-chips .chip-edit { position: sticky; right: 0; z-index: 2; background: var(--glass-strong); box-shadow: -14px 0 12px -2px color-mix(in srgb, var(--page) 85%, transparent), 14px 0 0 0 var(--page); }
+  /* แก้ไข = ปุ่มไอคอนดินสอท้ายแถว กดแล้วเข้าโหมดแก้ไข (เพิ่ม/ลบ/เปลี่ยนสี) */
+  .cat-chips .chip-edit { width: 40px; padding: 0; justify-content: center; color: var(--muted); }
+  .cat-chips .chip-edit svg { display: block; width: 18px; height: 18px; }
+  .cat-chips .chip-edit .lbl { display: none; }
+  .cat-chips .chip-edit.on { width: auto; padding: 0 18px; background: var(--tint); color: var(--on-tint); border-color: var(--tint); font-weight: 600; }
+  .cat-chips .chip-edit.on svg { display: none; }
+  .cat-chips .chip-edit.on .lbl { display: inline; }
+  .cat-chips:not(.editing) .chip-add { display: none; }
+  .cat-chips .chip-add { border-style: dashed; color: var(--tint); font-weight: 600; }
+  .cat-chips .chip-add::after { content: none; }
+  .cat-chips.editing .chip-wrap > button:first-child { padding-right: 15px; }
+  .cat-chips .chip-x { top: -6px; right: -6px; transform: none; width: 22px; height: 22px; }
   .switch-row { display: none; }
   /* ปฏิทินเป็นการ์ดกระจก */
   .month { border-radius: 24px; padding: 4px 4px 2px; }

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import Modal from './Modal'
-import { IconClose, IconPlus } from './Icons'
+import { IconClose, IconPlus, IconEdit } from './Icons'
 import { newId } from '../lib/local'
 
 export const PALETTE = ['#3b6fe0', '#e0782f', '#8b5cf6', '#10a37f', '#e0456b', '#0ea5b7', '#d4a017', '#64748b', '#ec4899', '#84cc16']
@@ -108,8 +108,14 @@ export default function CategoryBar({ cats, tasks, filter, setFilter, onSaveCats
       <button type="button" className="chip-add" onClick={() => setDialog({ cat: null })} aria-label="เพิ่มประเภท" title="เพิ่มประเภท">
         <IconPlus />{editMode && 'เพิ่ม'}
       </button>
-      <button type="button" className={`chip-edit${editMode ? ' on' : ''}`} onClick={() => setEditMode((v) => !v)}>
-        {editMode ? 'เสร็จ' : 'แก้ไข'}
+      <button
+        type="button"
+        className={`chip-edit${editMode ? ' on' : ''}`}
+        onClick={() => setEditMode((v) => !v)}
+        aria-label={editMode ? 'เสร็จสิ้นการแก้ไขประเภท' : 'แก้ไขประเภท'}
+        aria-pressed={editMode}
+      >
+        <IconEdit /><span className="lbl">{editMode ? 'เสร็จ' : 'แก้ไข'}</span>
       </button>
     </div>
 
