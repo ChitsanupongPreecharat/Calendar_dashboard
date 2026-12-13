@@ -29,6 +29,7 @@
   --switch-on: #34c759;
   --switch-off: rgb(120 120 128 / 18%);
   --done-fill: #8e8e93;
+  --done-bg: rgb(0 0 0 / 4.5%);
   --out: rgb(255 255 255 / 22%);
   --soft-mix: #77777c;
   --chip-a: 20%;
@@ -71,6 +72,7 @@
   --switch-on: #30d158;
   --switch-off: rgb(255 255 255 / 16%);
   --done-fill: #636366;
+  --done-bg: rgb(255 255 255 / 7%);
   --out: rgb(0 0 0 / 22%);
   --soft-mix: #c8c8cc;
   --chip-a: 28%;
@@ -241,14 +243,21 @@ button.stat { border: 0; background: none; padding: 4px 0; font-size: inherit; c
 .chip.timed::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--cc); }
 .chip.timed b { order: 2; }
 .chip.timed:hover { background: var(--fill); }
-.chip.done { opacity: .55; background: none; }
-.chip.done span { text-decoration: line-through; }
+/* งานที่เสร็จ: แคปซูลเทาพร้อม ✓ ยังอ่านออก ไม่จางจนกลืนพื้น */
+.chip.done { background: var(--done-bg); color: var(--muted); }
+.chip.done:hover { background: var(--fill); }
+.chip.done::before {
+  content: '✓'; width: auto; height: auto; border-radius: 0; background: none;
+  font-size: 11px; font-weight: 700; color: var(--muted);
+}
+.chip.done span { text-decoration: line-through; text-decoration-color: var(--faint); }
+.chip.done span::before { content: none; }
 .chip.high span::before { content: '! '; color: var(--red); font-weight: 700; }
 .chip.is-note svg { width: 11px; height: 11px; flex: none; stroke-width: 2.4; color: var(--muted); }
 .more { font-size: 12px; font-weight: 600; color: var(--muted); padding-left: 6px; }
 .dots { display: none; gap: 3px; flex-wrap: wrap; justify-content: center; padding: 0 4px; }
 .dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--cc); }
-.dots i.done { opacity: .35; }
+.dots i.done { opacity: .45; }
 
 /* ปฏิทินแคบ (iPad แนวตั้ง): ชิปเล็กลง ไม่แสดงเวลา */
 @container (max-width: 640px) {
@@ -298,7 +307,7 @@ button.stat { border: 0; background: none; padding: 4px 0; font-size: inherit; c
 .wadd:hover { background: var(--fill); color: var(--text); }
 .wadd svg { width: 15px; height: 15px; stroke-width: 2.4; }
 .week .task { background: color-mix(in srgb, var(--cc) var(--chip-a), transparent); border-radius: 12px; }
-.week .task.done { background: none; }
+.week .task.done { background: var(--done-bg); }
 
 /* พื้นที่แคบ (iPad แนวตั้ง / มือถือ): เรียงวันเป็นแถวแนวนอน */
 @container (max-width: 980px) {
